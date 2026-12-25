@@ -68,6 +68,15 @@ public final class InstanceIconProvider {
         return fetchStaticIcon(resources, instance.icon);
     }
 
+    /** Non-blocking lookup used by callbacks after an asynchronous icon request completes. */
+    public static @NonNull Drawable fetchCachedIcon(Resources resources, @NonNull DisplayInstance instance) {
+        synchronized (CACHE_LOCK) {
+            Drawable cachedIcon = sIconCache.get(instance);
+            if (cachedIcon != null) return cachedIcon;
+        }
+        return fetchStaticIcon(resources, instance.icon);
+    }
+
     /**
      * Returns a cached or static icon immediately, then loads a custom profile icon on the
      * shared background executor. Listeners run on the main thread after the cache is updated.

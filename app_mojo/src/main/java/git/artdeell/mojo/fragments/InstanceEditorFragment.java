@@ -152,7 +152,7 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchIconAsync(
                 getResources(), instance, () -> {
                     if (isAdded() && mInstance == instance && mInstanceIcon != null) {
-                        mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchIcon(getResources(), instance));
+                        mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchCachedIcon(getResources(), instance));
                     }
                 }
         ));
