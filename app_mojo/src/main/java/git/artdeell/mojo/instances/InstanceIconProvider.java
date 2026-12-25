@@ -17,9 +17,11 @@ import git.artdeell.mojo.Tools;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -34,6 +36,7 @@ public final class InstanceIconProvider {
     private static final Map<DisplayInstance, Drawable> sIconCache = new WeakHashMap<>();
     private static final Map<String, Drawable> sStaticIconCache = new HashMap<>();
     private static final Map<DisplayInstance, List<Runnable>> sPendingLoads = new WeakHashMap<>();
+    private static final Set<DisplayInstance> sFailedLoads = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Map<DisplayInstance, Integer> sGenerations = new WeakHashMap<>();
     private static final Map<String, Integer> sStaticIcons = new HashMap<>();
 
@@ -91,6 +94,7 @@ public final class InstanceIconProvider {
         synchronized (CACHE_LOCK) {
             Drawable cachedIcon = sIconCache.get(instance);
             if (cachedIcon != null) return cachedIcon;
+            if (sFailedLoads.contains(instance)) return fetchStaticIcon(resources, instance.icon);
 
             if (!iconLocation.isFile() || !iconLocation.canRead()) {
                 return fetchStaticIcon(resources, instance.icon);
@@ -121,6 +125,7 @@ public final class InstanceIconProvider {
                         if (value != generation) return;
                         callbacks = sPendingLoads.remove(instance);
                         if (result != null) sIconCache.put(instance, result);
+                        else sFailedLoads.add(instance);
                     }
                     if (callbacks != null) {
                         for (Runnable callback : callbacks) callback.run();
@@ -145,32 +150,38 @@ public final class InstanceIconProvider {
         synchronized (CACHE_LOCK) {
             sIconCache.remove(key);
             sPendingLoads.remove(key);
+            sFailedLoads.remove(key);
             Integer generation = sGenerations.get(key);
             sGenerations.put(key, generation == null ? 1 : generation + 1);
         }
     }
 
     private static Drawable decodeInstanceIcon(Resources resources, File iconLocation) {
-        if (!iconLocation.isFile() || !iconLocation.canRead()) return null;
+        try {
+            if (!iconLocation.isFile() || !iconLocation.canRead()) return null;
 
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(iconLocation.getAbsolutePath(), bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(iconLocation.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
 
-        // Profile icons render at 36dp. Decode at up to 2x that size to limit bitmap memory.
-        int targetSize = Math.max(1, resources.getDimensionPixelSize(R.dimen._36sdp) * 2);
-        int sampleSize = 1;
-        int largestDimension = Math.max(bounds.outWidth, bounds.outHeight);
-        while (largestDimension / (sampleSize * 2) >= targetSize) {
-            sampleSize *= 2;
+            // Profile icons render at 36dp. Decode at up to 2x that size to limit bitmap memory.
+            int targetSize = Math.max(1, resources.getDimensionPixelSize(R.dimen._36sdp) * 2);
+            int sampleSize = 1;
+            int largestDimension = Math.max(bounds.outWidth, bounds.outHeight);
+            while (largestDimension / (sampleSize * 2) >= targetSize) {
+                sampleSize *= 2;
+            }
+
+            BitmapFactory.Options decodeOptions = new BitmapFactory.Options();
+            decodeOptions.inSampleSize = sampleSize;
+            Bitmap bitmap = BitmapFactory.decodeFile(iconLocation.getAbsolutePath(), decodeOptions);
+            if (bitmap == null) return null;
+            return new BitmapDrawable(resources, bitmap);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Log.w(TAG, "Failed to decode profile icon: " + iconLocation, e);
+            return null;
         }
-
-        BitmapFactory.Options decodeOptions = new BitmapFactory.Options();
-        decodeOptions.inSampleSize = sampleSize;
-        Bitmap bitmap = BitmapFactory.decodeFile(iconLocation.getAbsolutePath(), decodeOptions);
-        if (bitmap == null) return null;
-        return new BitmapDrawable(resources, bitmap);
     }
 
     private static @NonNull Drawable fetchStaticIcon(Resources resources, @Nullable String icon) {
