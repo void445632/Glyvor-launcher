@@ -28,13 +28,23 @@ jobs:
 
       - name: Get LTW
         uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
         with:
           repo: MojoLauncher/LTW
           workflow: android.yml
+          branch: master
           workflow_conclusion: success
           name: output-aar
           path: app_mojo/libs
+
+      - name: Verify OpenLTW renderer dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAR="app_mojo/libs/ltw-release.aar"
+          test -s "$AAR"
+          unzip -Z1 "$AAR" | grep -Fxq 'jni/arm64-v8a/libltw.so'
+          unzip -Z1 "$AAR" | grep -Fxq 'jni/armeabi-v7a/libltw.so'
+          echo "OpenLTW native libraries found for arm64-v8a and armeabi-v7a."
 
       - name: Get Mesa
         uses: dawidd6/action-download-artifact@v6  

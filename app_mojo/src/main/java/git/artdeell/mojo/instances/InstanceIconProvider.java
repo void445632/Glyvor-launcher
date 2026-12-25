@@ -5,21 +5,36 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 
+import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.Tools;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.WeakHashMap;
 
-public class InstanceIconProvider {
+/**
+ * Supplies profile icons while avoiding disk I/O and bitmap decoding during list binding.
+ */
+public final class InstanceIconProvider {
     public static final String FALLBACK_ICON_NAME = "default";
-    private static final Map<Integer, Drawable> sIconCache = new HashMap<>();
+    private static final String TAG = "InstanceIconProvider";
+    private static final Object CACHE_LOCK = new Object();
+
+    // Weak keys prevent removed profiles from being retained solely by their cached icons.
+    private static final Map<DisplayInstance, Drawable> sIconCache = new WeakHashMap<>();
     private static final Map<String, Drawable> sStaticIconCache = new HashMap<>();
+    private static final Map<DisplayInstance, List<Runnable>> sPendingLoads = new WeakHashMap<>();
+    private static final Map<DisplayInstance, Integer> sGenerations = new WeakHashMap<>();
     private static final Map<String, Integer> sStaticIcons = new HashMap<>();
 
     static {
@@ -30,79 +45,156 @@ public class InstanceIconProvider {
         sStaticIcons.put("neoforge", R.drawable.ic_neoforge);
     }
 
+    private InstanceIconProvider() {
+    }
+
     /**
-     * Fetch an icon from the cache, or load it if it's not cached.
-     * @param resources the Resources object, used for creating drawables
-     * @param instance the instance
-     * @return an icon drawable
+     * Synchronous icon lookup for places where blocking is intentional (for example, an
+     * editor preview). Launcher list adapters should use fetchIconAsync instead.
      */
     public static @NonNull Drawable fetchIcon(Resources resources, @NonNull DisplayInstance instance) {
-        int identityHashCode = System.identityHashCode(instance);
+        synchronized (CACHE_LOCK) {
+            Drawable cachedIcon = sIconCache.get(instance);
+            if (cachedIcon != null) return cachedIcon;
+        }
 
-        Drawable cachedIcon = sIconCache.get(identityHashCode);
-        if(cachedIcon != null) return cachedIcon;
-
-        Drawable instanceIcon = fetchInstanceFileIcon(resources, identityHashCode, instance.getInstanceIconLocation());
-        if(instanceIcon != null) return instanceIcon;
-
-        return fetchStaticIcon(resources, identityHashCode, instance.icon);
+        Drawable instanceIcon = decodeInstanceIcon(resources, instance.getInstanceIconLocation());
+        if (instanceIcon != null) {
+            synchronized (CACHE_LOCK) {
+                sIconCache.put(instance, instanceIcon);
+            }
+            return instanceIcon;
+        }
+        return fetchStaticIcon(resources, instance.icon);
     }
 
     /**
-     * Drop an icon from the icon cache. When dropped, it's Drawable will be re-read from the
-     * instance icon file (or re-fetched from the static cache)
-     * @param key the instance
+     * Returns a cached or static icon immediately, then loads a custom profile icon on the
+     * shared background executor. Listeners run on the main thread after the cache is updated.
+     */
+    public static @NonNull Drawable fetchIconAsync(
+            Resources resources,
+            @NonNull DisplayInstance instance,
+            @Nullable Runnable onLoaded
+    ) {
+        final File iconLocation = instance.getInstanceIconLocation();
+        final int generation;
+        synchronized (CACHE_LOCK) {
+            Drawable cachedIcon = sIconCache.get(instance);
+            if (cachedIcon != null) return cachedIcon;
+
+            if (!iconLocation.isFile() || !iconLocation.canRead()) {
+                return fetchStaticIcon(resources, instance.icon);
+            }
+
+            List<Runnable> callbacks = sPendingLoads.get(instance);
+            if (callbacks != null) {
+                if (onLoaded != null) callbacks.add(onLoaded);
+                return fetchStaticIcon(resources, instance.icon);
+            }
+
+            callbacks = new ArrayList<>();
+            if (onLoaded != null) callbacks.add(onLoaded);
+            sPendingLoads.put(instance, callbacks);
+            Integer currentGeneration = sGenerations.get(instance);
+            generation = currentGeneration == null ? 0 : currentGeneration;
+        }
+
+        try {
+            MojoApplication.sExecutorService.execute(() -> {
+                Drawable loadedIcon = decodeInstanceIcon(resources, iconLocation);
+                final Drawable result = loadedIcon;
+                Tools.runOnUiThread(() -> {
+                    List<Runnable> callbacks;
+                    synchronized (CACHE_LOCK) {
+                        Integer currentGeneration = sGenerations.get(instance);
+                        int value = currentGeneration == null ? 0 : currentGeneration;
+                        if (value != generation) return;
+                        callbacks = sPendingLoads.remove(instance);
+                        if (result != null) sIconCache.put(instance, result);
+                    }
+                    if (callbacks != null) {
+                        for (Runnable callback : callbacks) callback.run();
+                    }
+                });
+            });
+        } catch (RuntimeException e) {
+            synchronized (CACHE_LOCK) {
+                sPendingLoads.remove(instance);
+            }
+            Log.w(TAG, "Unable to schedule profile icon decoding", e);
+        }
+
+        return fetchStaticIcon(resources, instance.icon);
+    }
+
+    /**
+     * Drop the cached icon and invalidate any in-flight decode so an old image cannot overwrite
+     * a newly selected profile icon.
      */
     public static void dropIcon(@NonNull Instance key) {
-        sIconCache.remove(System.identityHashCode(key));
-    }
-
-    private static Drawable fetchInstanceFileIcon(Resources resources, int identityHash, File iconLocation) {
-        if(!iconLocation.isFile() || !iconLocation.canRead()) return null;
-        Bitmap iconBitmap = BitmapFactory.decodeFile(iconLocation.getAbsolutePath());
-        if(iconBitmap == null) return null;
-        Drawable iconDrawable = new BitmapDrawable(resources, iconBitmap);
-        sIconCache.put(identityHash, iconDrawable);
-        return iconDrawable;
-    }
-
-    private static Drawable fetchStaticIcon(Resources resources, int identityHash, String icon) {
-        Drawable staticIcon = sStaticIconCache.get(icon);
-        if(staticIcon == null) {
-            if(icon != null) staticIcon = getStaticIcon(resources, icon);
-            if(staticIcon == null) staticIcon = fetchFallbackIcon(resources);
-            sStaticIconCache.put(icon, staticIcon);
+        synchronized (CACHE_LOCK) {
+            sIconCache.remove(key);
+            sPendingLoads.remove(key);
+            Integer generation = sGenerations.get(key);
+            sGenerations.put(key, generation == null ? 1 : generation + 1);
         }
-        sIconCache.put(identityHash, staticIcon);
-        return staticIcon;
     }
 
-    private static @NonNull Drawable fetchFallbackIcon(Resources resources) {
+    private static Drawable decodeInstanceIcon(Resources resources, File iconLocation) {
+        if (!iconLocation.isFile() || !iconLocation.canRead()) return null;
+
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(iconLocation.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+
+        // Profile icons render at 36dp. Decode at up to 2x that size to limit bitmap memory.
+        int targetSize = Math.max(1, resources.getDimensionPixelSize(R.dimen._36sdp) * 2);
+        int sampleSize = 1;
+        int largestDimension = Math.max(bounds.outWidth, bounds.outHeight);
+        while (largestDimension / (sampleSize * 2) >= targetSize) {
+            sampleSize *= 2;
+        }
+
+        BitmapFactory.Options decodeOptions = new BitmapFactory.Options();
+        decodeOptions.inSampleSize = sampleSize;
+        Bitmap bitmap = BitmapFactory.decodeFile(iconLocation.getAbsolutePath(), decodeOptions);
+        if (bitmap == null) return null;
+        return new BitmapDrawable(resources, bitmap);
+    }
+
+    private static @NonNull Drawable fetchStaticIcon(Resources resources, @Nullable String icon) {
+        synchronized (CACHE_LOCK) {
+            Drawable staticIcon = sStaticIconCache.get(icon);
+            if (staticIcon == null) {
+                if (icon != null) staticIcon = getStaticIcon(resources, icon);
+                if (staticIcon == null) staticIcon = fetchFallbackIconLocked(resources);
+                sStaticIconCache.put(icon, staticIcon);
+            }
+            return staticIcon;
+        }
+    }
+
+    private static @NonNull Drawable fetchFallbackIconLocked(Resources resources) {
         Drawable fallbackIcon = sStaticIconCache.get(FALLBACK_ICON_NAME);
-        if(fallbackIcon == null) {
-            fallbackIcon = Objects.requireNonNull(getStaticIcon(resources, FALLBACK_ICON_NAME));
+        if (fallbackIcon == null) {
+            fallbackIcon = getStaticIcon(resources, FALLBACK_ICON_NAME);
+            if (fallbackIcon == null) {
+                throw new IllegalStateException("Default profile icon resource is missing");
+            }
             sStaticIconCache.put(FALLBACK_ICON_NAME, fallbackIcon);
         }
         return fallbackIcon;
     }
 
     private static Drawable getStaticIcon(Resources resources, @NonNull String icon) {
-        int staticIconResource = getStaticIconResource(icon);
-        if(staticIconResource == -1) return null;
+        Integer staticIconResource = sStaticIcons.get(icon);
+        if (staticIconResource == null) return null;
         return ResourcesCompat.getDrawable(resources, staticIconResource, null);
     }
 
-    private static int getStaticIconResource(String icon) {
-        Integer iconResource = sStaticIcons.get(icon);
-        if(iconResource == null) return -1;
-        return iconResource;
-    }
-
-    /**
-     * Check whether the icon under the specified name is a static icon available in the provider.
-     * @param name static icon name to check
-     * @return whether the icon is available or not
-     */
+    /** Check whether the icon under the specified name is a static icon available here. */
     public static boolean hasStaticIcon(String name) {
         return sStaticIcons.containsKey(name);
     }
