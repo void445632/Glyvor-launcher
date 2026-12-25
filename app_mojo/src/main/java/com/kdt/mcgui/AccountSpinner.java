@@ -11,6 +11,7 @@ import android.graphics.Paint;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +42,7 @@ import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Objects;
 
 import fr.spse.extended_view.ExtendedTextView;
@@ -143,6 +145,10 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         MojoApplication.sExecutorService.execute(()->{
             try {
                 Accounts accounts = Accounts.load();
+                if (!accounts.accounts.isEmpty()) {
+                    int selectedIndex = Math.max(0, Math.min(accounts.selectionIndex, accounts.accounts.size() - 1));
+                    accounts.accounts.get(selectedIndex).getSkinFace();
+                }
                 Tools.runOnUiThread(()->refresh(accounts));
             } catch (IOException e) {
                  throw new RuntimeException(e);
@@ -151,6 +157,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     }
 
     private void refresh(Accounts accounts) {
+        mAdapter.clearSkinHeadCache();
         mAdapter.setNotifyOnChange(false);
         mAdapter.clear();
         mAdapter.add(null);
@@ -168,7 +175,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     private void refreshAccount(Account account) {
         // Wait until all tasks (including other possible login tasks) are done before
         // attempting to refresh the account.
-        ProgressKeeper.waitUntilDone(()->{
+        ProgressKeeper.waitUntilDone(()-> MojoApplication.sExecutorService.execute(()->{
             // Reload the account data before attempting to refresh (what if it was already refreshed in the background?)
             Account refreshAccount = account.reload();
             if(refreshAccount == null) return;
@@ -176,7 +183,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
             if(authType.requiresLogin() && System.currentTimeMillis() > refreshAccount.expiresAt) {
                 authType.createAuth().refreshAccount(this, refreshAccount);
             }
-        });
+        }));
     }
 
     private void dismissPopup() {
@@ -263,13 +270,47 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     }
 
     private class Adapter extends ArrayAdapter<Account> {
-        private final HashMap<Integer, BitmapDrawable> mSkinHeadCache = new HashMap<>();
+        private final HashMap<Account, BitmapDrawable> mSkinHeadCache = new HashMap<>();
+        private final HashSet<Account> mSkinHeadLoading = new HashSet<>();
+        private final HashSet<Account> mSkinHeadLoaded = new HashSet<>();
         private final LayoutInflater mInflater;
+        private int mSkinHeadCacheGeneration;
 
 
         public Adapter(@NonNull Context context) {
             super(context, R.layout.item_account);
             mInflater = LayoutInflater.from(context);
+        }
+
+        void clearSkinHeadCache() {
+            mSkinHeadCacheGeneration++;
+            mSkinHeadCache.clear();
+            mSkinHeadLoading.clear();
+            mSkinHeadLoaded.clear();
+        }
+
+        private void loadSkinHeadAsync(Account account) {
+            if (!mSkinHeadLoading.add(account)) return;
+            final int cacheGeneration = mSkinHeadCacheGeneration;
+            MojoApplication.sExecutorService.execute(() -> {
+                BitmapDrawable accountHead = null;
+                try {
+                    Bitmap accountSkinFace = account.getSkinFace();
+                    if (accountSkinFace != null) {
+                        accountHead = new BitmapDrawable(getResources(), accountSkinFace);
+                    }
+                } catch (RuntimeException e) {
+                    Log.w("AccountSpinner", "Failed to load account skin face", e);
+                }
+                final BitmapDrawable loadedHead = accountHead;
+                Tools.runOnUiThread(() -> {
+                    if (cacheGeneration != mSkinHeadCacheGeneration) return;
+                    mSkinHeadLoading.remove(account);
+                    mSkinHeadLoaded.add(account);
+                    if (loadedHead != null) mSkinHeadCache.put(account, loadedHead);
+                    notifyDataSetChanged();
+                });
+            });
         }
 
         @NonNull
@@ -327,12 +368,13 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
                 authType = ResourcesCompat.getDrawable(resources, authTypeResource, theme);
             }
 
-            int headCacheHash = System.identityHashCode(account);
-            BitmapDrawable accountHead = mSkinHeadCache.get(headCacheHash);
-            if (accountHead == null){
-                Bitmap accountSkinFace = account.getSkinFace();
-                accountHead = new BitmapDrawable(resources, accountSkinFace);
-                mSkinHeadCache.put(headCacheHash, accountHead);
+            BitmapDrawable accountHead = mSkinHeadCache.get(account);
+            if (accountHead == null && !mSkinHeadLoaded.contains(account)) {
+                if (account.isLocal()) {
+                    mSkinHeadLoaded.add(account);
+                } else {
+                    loadSkinHeadAsync(account);
+                }
             }
 
             textview.setText(account.username);
