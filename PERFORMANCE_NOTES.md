@@ -27,3 +27,29 @@ icon after it is replaced. The profile editor preview uses the same asynchronous
 
 This change is intended to reduce UI-thread disk work and bitmap allocation. It has not yet been
 measured on a physical device, so no numerical responsiveness or memory improvement is claimed.
+
+
+## OpenLTW native shader path
+
+The launcher CI now builds LTW from the pinned upstream source commit
+`ec0e899247bf79e93159c9e63e01cad2a54449d4` and replaces its shader wrapper with
+`ltw-src-patches/shader_wrapper.c` before building the AAR.
+
+The native change:
+- Adds a process-local LRU cache for translated shader source, limited to 64 entries
+  and 4 MiB of source-plus-output data.
+- Keys cached translations by the original GLSL source, shader stage, and target GLES
+  shading-language version; hash matches are verified against the full source text.
+- Serializes conversion through the wrapper because LTW's GLSL converter is a shared
+  singleton.
+- Correctly concatenates multiple strings passed to `glShaderSource` and treats negative
+  source lengths as null-terminated strings.
+- Fixes an error-path use-after-free in fragment-output shader patching.
+
+The cache avoids repeating LTW's CPU-side GLSL conversion. It does **not** cache GPU
+program binaries, skip driver shader compilation, or eliminate Minecraft chunk generation,
+texture uploads, JVM warm-up, or mod initialization. Unique shaders still need to be
+converted and compiled on first use.
+
+No numerical FPS or frame-time improvement is claimed until the modified AAR is built
+and tested on a physical device.
