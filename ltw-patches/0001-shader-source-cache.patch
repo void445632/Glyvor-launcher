@@ -1,0 +1,250 @@
+diff --git a/ltw/src/main/tinywrapper/shader_wrapper.c b/ltw/src/main/tinywrapper/shader_wrapper.c
+--- a/ltw/src/main/tinywrapper/shader_wrapper.c
++++ b/ltw/src/main/tinywrapper/shader_wrapper.c
+@@ -9,11 +9,15 @@
+ #include <GLES3/gl3.h>
+ #include <string.h>
+ #include <stdio.h>
++#include <stdlib.h>
++#include <stdint.h>
++#include <pthread.h>
+ #include "string_utils.h"
+ #include "egl.h"
+ #include "proc.h"
+ 
++#define SHADER_SOURCE_CACHE_ENTRIES 64
++#define SHADER_SOURCE_CACHE_MAX_BYTES (4u * 1024u * 1024u)
++
+ typedef struct {
+     GLenum shader_type;
+     const GLchar* source;
+@@ -25,6 +29,118 @@
+     GLchar* colorbindings[MAX_DRAWBUFFERS];
+ } program_info_t;
+ 
++typedef struct {
++    uint64_t hash;
++    GLenum shader_type;
++    GLint target_version;
++    char* source;
++    size_t source_len;
++    char* converted;
++    size_t converted_len;
++    uint64_t last_used;
++} shader_source_cache_entry_t;
++
++static pthread_mutex_t shader_source_cache_mutex = PTHREAD_MUTEX_INITIALIZER;
++static shader_source_cache_entry_t shader_source_cache[SHADER_SOURCE_CACHE_ENTRIES];
++static size_t shader_source_cache_bytes;
++static uint64_t shader_source_cache_clock;
++
++static uint64_t shader_source_hash(const char* source, size_t source_len,
++                                   GLenum shader_type, GLint target_version) {
++    const uint64_t basis = UINT64_C(14695981039346656037);
++    const uint64_t prime = UINT64_C(1099511628211);
++    uint64_t hash = basis;
++    const unsigned char* bytes = (const unsigned char*)source;
++
++    for (size_t i = 0; i < source_len; ++i) {
++        hash ^= bytes[i];
++        hash *= prime;
++    }
++
++    hash ^= (uint64_t)shader_type;
++    hash *= prime;
++    hash ^= (uint64_t)(uint32_t)target_version;
++    hash *= prime;
++    return hash;
++}
++
++static void shader_source_cache_remove(shader_source_cache_entry_t* entry) {
++    if (entry->source == NULL) return;
++    size_t bytes = entry->source_len + entry->converted_len + 2;
++    if (shader_source_cache_bytes >= bytes) shader_source_cache_bytes -= bytes;
++    else shader_source_cache_bytes = 0;
++    free(entry->source);
++    free(entry->converted);
++    memset(entry, 0, sizeof(*entry));
++}
++
++/*
++ * LTW's GLSL converter is a process-wide singleton. Keep conversion serialized,
++ * and cache identical source translations so repeated programs do not repeat
++ * the expensive desktop-GL-to-GLES conversion pass.
++ *
++ * The cache is deliberately bounded and process-local. The GLES driver still
++ * compiles each GL shader object; this only avoids repeating LTW's CPU-side
++ * source conversion.
++ */
++static char* optimize_shader_cached(const char* source, GLenum shader_type,
++                                    GLint target_version) {
++    size_t source_len = strlen(source);
++    uint64_t hash = shader_source_hash(source, source_len, shader_type, target_version);
++    const char* disable_cache = getenv("LTW_DISABLE_SHADER_SOURCE_CACHE");
++
++    pthread_mutex_lock(&shader_source_cache_mutex);
++
++    if (disable_cache == NULL || disable_cache[0] != '1') {
++        for (size_t i = 0; i < SHADER_SOURCE_CACHE_ENTRIES; ++i) {
++            shader_source_cache_entry_t* entry = &shader_source_cache[i];
++            if (entry->source == NULL || entry->hash != hash ||
++                entry->shader_type != shader_type ||
++                entry->target_version != target_version ||
++                entry->source_len != source_len ||
++                memcmp(entry->source, source, source_len) != 0) {
++                continue;
++            }
++
++            char* copy = malloc(entry->converted_len + 1);
++            if (copy != NULL) {
++                memcpy(copy, entry->converted, entry->converted_len + 1);
++                entry->last_used = ++shader_source_cache_clock;
++            }
++            pthread_mutex_unlock(&shader_source_cache_mutex);
++            return copy;
++        }
++    }
++
++    char* converted = optimize_shader((char*)source, shader_type, 460, target_version);
++    if (converted == NULL || (disable_cache != NULL && disable_cache[0] == '1')) {
++        pthread_mutex_unlock(&shader_source_cache_mutex);
++        return converted;
++    }
++
++    size_t converted_len = strlen(converted);
++    if (source_len > SHADER_SOURCE_CACHE_MAX_BYTES ||
++        converted_len > SHADER_SOURCE_CACHE_MAX_BYTES - source_len - 2) {
++        pthread_mutex_unlock(&shader_source_cache_mutex);
++        return converted;
++    }
++
++    char* source_copy = malloc(source_len + 1);
++    char* converted_copy = malloc(converted_len + 1);
++    if (source_copy == NULL || converted_copy == NULL) {
++        free(source_copy);
++        free(converted_copy);
++        pthread_mutex_unlock(&shader_source_cache_mutex);
++        return converted;
++    }
++    memcpy(source_copy, source, source_len + 1);
++    memcpy(converted_copy, converted, converted_len + 1);
++
++    size_t required_bytes = source_len + converted_len + 2;
++    while (shader_source_cache_bytes > SHADER_SOURCE_CACHE_MAX_BYTES - required_bytes) {
++        shader_source_cache_entry_t* oldest = NULL;
++        for (size_t i = 0; i < SHADER_SOURCE_CACHE_ENTRIES; ++i) {
++            shader_source_cache_entry_t* entry = &shader_source_cache[i];
++            if (entry->source != NULL &&
++                (oldest == NULL || entry->last_used < oldest->last_used)) {
++                oldest = entry;
++            }
++        }
++        if (oldest == NULL) break;
++        shader_source_cache_remove(oldest);
++    }
++
++    shader_source_cache_entry_t* slot = NULL;
++    for (size_t i = 0; i < SHADER_SOURCE_CACHE_ENTRIES; ++i) {
++        if (shader_source_cache[i].source == NULL) {
++            slot = &shader_source_cache[i];
++            break;
++        }
++    }
++    if (slot == NULL) {
++        slot = &shader_source_cache[0];
++        for (size_t i = 1; i < SHADER_SOURCE_CACHE_ENTRIES; ++i) {
++            if (shader_source_cache[i].last_used < slot->last_used) {
++                slot = &shader_source_cache[i];
++            }
++        }
++        shader_source_cache_remove(slot);
++    }
++
++    slot->hash = hash;
++    slot->shader_type = shader_type;
++    slot->target_version = target_version;
++    slot->source = source_copy;
++    slot->source_len = source_len;
++    slot->converted = converted_copy;
++    slot->converted_len = converted_len;
++    slot->last_used = ++shader_source_cache_clock;
++    shader_source_cache_bytes += required_bytes;
++
++    pthread_mutex_unlock(&shader_source_cache_mutex);
++    return converted;
++}
++
++static size_t shader_source_segment_length(GLsizei index, const GLchar* const* strings,
++                                           const GLint* lengths) {
++    if (strings[index] == NULL) return 0;
++    if (lengths == NULL || lengths[index] < 0) return strlen(strings[index]);
++    return (size_t)lengths[index];
++}
++
+ GLuint glCreateProgram(void) {
+@@ -169,6 +285,7 @@
+     es3_functions.glShaderSource(patched_shader, 1, &const_source, NULL);
+     es3_functions.glCompileShader(patched_shader);
+-    free(new_source);
+     GLint compileStatus;
+     es3_functions.glGetShaderiv(patched_shader, GL_COMPILE_STATUS, &compileStatus);
+     if(compileStatus != GL_TRUE) {
+@@ -176,8 +293,10 @@
+         es3_functions.glGetShaderInfoLog(patched_shader, logSize, NULL, log);
+-        printf("LTWShdrWp: failed to compile patched fragment shader, using default. Log:\n\n%s\n\nShader content:\n\n%s\n\n", log, const_source);
++        printf("LTWShdrWp: failed to compile patched fragment shader, using default. Log:\n\n%s\n\n", log);
++        es3_functions.glDeleteShader(patched_shader);
++        free(new_source);
+         goto fallthrough;
+     }
++    free(new_source);
+     es3_functions.glDetachShader(program, program_info->frag_shader);
+@@ -231,27 +350,45 @@
+ void glShaderSource(GLuint shader, GLsizei count, const GLchar *const*string, const GLint *length) {
+     if(!current_context) return;
+     shader_info_t* shader_info = unordered_map_get(current_context->shader_map, (void*)shader);
+@@ -260,18 +397,35 @@
+         return;
+     }
+ 
++    if (count <= 0 || string == NULL) {
++        es3_functions.glShaderSource(shader, count, string, length);
++        return;
++    }
++
+     size_t target_length = 0;
+-#define SRC_LEN(x) length != NULL ? length[x] : strlen(string[x])
+-    for(GLsizei i = 0; i < count; i++) target_length += SRC_LEN(i);
++    for (GLsizei i = 0; i < count; ++i) {
++        size_t part_length = shader_source_segment_length(i, string, length);
++        if (part_length > SIZE_MAX - target_length - 1) {
++            es3_functions.glShaderSource(shader, count, string, length);
++            return;
++        }
++        target_length += part_length;
++    }
+     GLchar* target_string = malloc((target_length + 1) * sizeof(GLchar));
++    if (target_string == NULL) {
++        es3_functions.glShaderSource(shader, count, string, length);
++        return;
++    }
++
+     size_t offset = 0;
+-    for(GLsizei i = 0; i < count; i++) {
+-        memcpy(&target_string[offset], string[i], SRC_LEN(i));
++    for (GLsizei i = 0; i < count; ++i) {
++        size_t part_length = shader_source_segment_length(i, string, length);
++        if (part_length != 0) {
++            memcpy(&target_string[offset], string[i], part_length);
++        }
++        offset += part_length;
+     }
+     target_string[target_length] = 0;
+ 
+-#undef SRC_LEN
+-    GLchar* new_source = optimize_shader(target_string, shader_info->shader_type, 460, current_context->shader_version);
++    GLchar* new_source = optimize_shader_cached(target_string, shader_info->shader_type,
++                                                current_context->shader_version);
+     if(shader_info->source != NULL) free((void*)shader_info->source);
+     if(!new_source) {
+         printf("LTWShdrWp: failed to convert&optimize shader %u, skipping\n", shader);
