@@ -53,3 +53,16 @@ converted and compiled on first use.
 
 No numerical FPS or frame-time improvement is claimed until the modified AAR is built
 and tested on a physical device.
+
+
+## Driver-side parallel shader compilation
+
+When the underlying GLES driver advertises `GL_KHR_parallel_shader_compile` and
+exports `glMaxShaderCompilerThreadsKHR`, the patched LTW build exposes the equivalent
+desktop `GL_ARB_parallel_shader_compile` entry point and forwards thread-count hints.
+The ARB alias is not advertised when either native capability is missing.
+
+This lets a game/runtime that uses the extension request background compiler threads and
+poll shader/program completion without a blocking status query. It is a driver capability,
+not a guarantee that every Minecraft version or mod uses it, and it cannot parallelize
+chunk meshing, texture uploads, JVM warm-up, or mod initialization by itself.
