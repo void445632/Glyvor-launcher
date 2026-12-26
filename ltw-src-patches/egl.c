@@ -183,8 +183,13 @@ static void find_esversion(context_t* context) {
     }
 
     const char* extensions = (const char*) es3_functions.glGetString(GL_EXTENSIONS);
-    const char* parallel_compile_extension = strstr(extensions, "GL_KHR_parallel_shader_compile");
-    if(parallel_compile_extension != NULL) {
+    const bool enable_parallel_compile = env_istrue_d("LTW_ENABLE_PARALLEL_SHADER_COMPILE", false);
+    const char* parallel_compile_extension = enable_parallel_compile
+            ? strstr(extensions, "GL_KHR_parallel_shader_compile")
+            : NULL;
+    if (!enable_parallel_compile) {
+        printf("LTW: parallel shader compilation disabled by default; opt in only after device testing\\n");
+    } else if(parallel_compile_extension != NULL) {
         const size_t parallel_name_length = sizeof("GL_KHR_parallel_shader_compile") - 1;
         bool token_start = parallel_compile_extension == extensions || parallel_compile_extension[-1] == ' ';
         bool token_end = parallel_compile_extension[parallel_name_length] == '\0' ||
