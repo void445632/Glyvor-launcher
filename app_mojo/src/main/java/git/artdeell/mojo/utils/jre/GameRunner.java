@@ -69,11 +69,8 @@ public class GameRunner {
         String baseVersion = Tools.isValidString(version.inheritsFrom)
                 ? version.inheritsFrom : version.id;
         if (!Tools.isValidString(baseVersion)) return false;
-        git.artdeell.mojo.modding.ComparableVersionString current =
-                git.artdeell.mojo.modding.ComparableVersionString.parse(baseVersion);
-        git.artdeell.mojo.modding.ComparableVersionString minimum =
-                git.artdeell.mojo.modding.ComparableVersionString.parse("1.21.11");
-        return current.isValid() && current.compareTo(minimum) >= 0;
+        // Match the upstream mod's advertised game versions only.
+        return "1.21.11".equals(baseVersion) || baseVersion.matches("26\\.1\\.[0-9]+");
     }
 
     private static boolean isAlignerMod(File modFile) {
