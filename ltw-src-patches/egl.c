@@ -195,6 +195,10 @@ static void find_esversion(context_t* context) {
                     host_eglGetProcAddress("glMaxShaderCompilerThreadsKHR");
             context->parallel_shader_compile = context->max_shader_compiler_threads != NULL;
         }
+        printf("LTW: parallel shader compilation %s\\n",
+               context->parallel_shader_compile ? "available" : "extension has no usable entry point");
+    } else {
+        printf("LTW: parallel shader compilation unsupported by GLES driver\\n");
     }
     if(strstr(extensions, "GL_EXT_buffer_storage")) context->buffer_storage = true;
     if(strstr(extensions, "GL_EXT_texture_buffer")) context->buffer_texture_ext = true;
