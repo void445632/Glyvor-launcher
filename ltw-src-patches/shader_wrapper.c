@@ -388,6 +388,14 @@ void glShaderSource(GLuint shader, GLsizei count, const GLchar *const*string, co
     free(target_string);
 }
 
+void glMaxShaderCompilerThreadsARB(GLuint count) {
+    if (!current_context || !current_context->parallel_shader_compile ||
+        current_context->max_shader_compiler_threads == NULL) {
+        return;
+    }
+    current_context->max_shader_compiler_threads(count);
+}
+
 GLint glGetUniformLocation(GLuint program, const GLchar* name) {
     if(!current_context || !name) return -1;
     GLint location = es3_functions.glGetUniformLocation(program, name);
