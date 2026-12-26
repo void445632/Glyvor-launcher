@@ -40,11 +40,13 @@ unmodified upstream AAR.
 
 ## Benchmark notes
 
-The native shader-conversion cache and gated parallel-compilation bridge are intended to
-reduce shader-related first-use stalls when the device/runtime can use them. The ARB alias
-is surfaced only if the native GLES driver exposes the KHR extension and function.
-LTW logs whether native parallel shader compilation is available; check `latestlog.txt`
-for the line beginning `LTW: parallel shader compilation`.
+The shader-conversion cache and parallel-compilation bridge are experimental and disabled
+by default. Benchmark the default path first. Enable only one feature at a time using
+`LTW_ENABLE_SHADER_SOURCE_CACHE=1` or `LTW_ENABLE_PARALLEL_SHADER_COMPILE=1`, and retain
+a feature only if repeated same-device measurements show a benefit. The ARB alias is
+surfaced only when opt-in is enabled and the native GLES driver exposes the KHR extension
+and function. Chunk meshing/generation is outside LTW's shader wrapper. LTW logs whether
+the parallel path is disabled or available; check `latestlog.txt` for the relevant line.
 
 No device-side FPS, frame-time, thermal, or battery benchmark is claimed by this source change.
 Compare the original and optimized OpenLTW builds on the same device, Minecraft version, world,
