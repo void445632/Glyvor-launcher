@@ -188,7 +188,7 @@ static void find_esversion(context_t* context) {
             ? strstr(extensions, "GL_KHR_parallel_shader_compile")
             : NULL;
     if (!enable_parallel_compile) {
-        printf("LTW: parallel shader compilation disabled by default; opt in only after device testing\\n");
+        printf("LTW: parallel shader compilation disabled by default; opt in only after device testing\n");
     } else if(parallel_compile_extension != NULL) {
         const size_t parallel_name_length = sizeof("GL_KHR_parallel_shader_compile") - 1;
         bool token_start = parallel_compile_extension == extensions || parallel_compile_extension[-1] == ' ';
@@ -203,7 +203,7 @@ static void find_esversion(context_t* context) {
         printf("LTW: parallel shader compilation %s\\n",
                context->parallel_shader_compile ? "available" : "extension has no usable entry point");
     } else {
-        printf("LTW: parallel shader compilation unsupported by GLES driver\\n");
+        printf("LTW: parallel shader compilation unsupported by GLES driver\n");
     }
     if(strstr(extensions, "GL_EXT_buffer_storage")) context->buffer_storage = true;
     if(strstr(extensions, "GL_EXT_texture_buffer")) context->buffer_texture_ext = true;
