@@ -53,7 +53,7 @@ do not assume LTW is automatically faster.
 
 ## Built-in Aligner compatibility fix
 
-For Minecraft 1.21.11 and newer, the launcher automatically adds the upstream Aligner
+For Minecraft 1.21.11 and 26.1.x (the versions listed as compatible upstream), the launcher automatically adds the upstream Aligner
 client mod when all of the following are true: OpenLTW is selected, the version uses
 Fabric or Quilt, and no Aligner mod is already installed in that instance. If the
 conditions no longer apply, only the launcher's own bundled JAR is removed.
