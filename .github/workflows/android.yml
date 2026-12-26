@@ -26,15 +26,27 @@ jobs:
         with:
           submodules: true
 
-      - name: Get LTW
-        uses: dawidd6/action-download-artifact@v6
+      - name: Set up JDK 11 for OpenLTW
+        uses: actions/setup-java@v4
         with:
-          repo: MojoLauncher/LTW
-          workflow: android.yml
-          branch: master
-          workflow_conclusion: success
-          name: output-aar
-          path: app_mojo/libs
+          distribution: temurin
+          java-version: '11'
+          cache: gradle
+
+      - name: Build optimized OpenLTW
+        shell: bash
+        run: |
+          set -euo pipefail
+          LTW_COMMIT="ec0e899247bf79e93159c9e63e01cad2a54449d4"
+          git clone --filter=blob:none https://github.com/MojoLauncher/LTW.git ltw-src
+          git -C ltw-src checkout --detach "$LTW_COMMIT"
+          test "$(git -C ltw-src rev-parse HEAD)" = "$LTW_COMMIT"
+          cp ltw-src-patches/shader_wrapper.c ltw-src/ltw/src/main/tinywrapper/shader_wrapper.c
+          chmod +x ltw-src/gradlew
+          (cd ltw-src && ./gradlew --no-daemon :ltw:assembleRelease)
+          mkdir -p app_mojo/libs
+          cp ltw-src/ltw/build/outputs/aar/ltw-release.aar app_mojo/libs/ltw-release.aar
+          sha256sum app_mojo/libs/ltw-release.aar
 
       - name: Verify OpenLTW renderer dependency
         shell: bash
