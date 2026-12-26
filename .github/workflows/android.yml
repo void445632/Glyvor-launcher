@@ -42,6 +42,9 @@ jobs:
           git -C ltw-src checkout --detach "$LTW_COMMIT"
           test "$(git -C ltw-src rev-parse HEAD)" = "$LTW_COMMIT"
           cp ltw-src-patches/shader_wrapper.c ltw-src/ltw/src/main/tinywrapper/shader_wrapper.c
+          cp ltw-src-patches/egl.c ltw-src/ltw/src/main/tinywrapper/egl.c
+          cp ltw-src-patches/egl.h ltw-src/ltw/src/main/tinywrapper/egl.h
+          cp ltw-src-patches/es3_overrides.h ltw-src/ltw/src/main/tinywrapper/es3_overrides.h
           chmod +x ltw-src/gradlew
           (cd ltw-src && ./gradlew --no-daemon :ltw:assembleRelease)
           mkdir -p app_mojo/libs
