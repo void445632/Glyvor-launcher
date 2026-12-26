@@ -5,6 +5,8 @@ import android.util.ArrayMap;
 import android.util.Log;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -33,18 +35,102 @@ import git.artdeell.mojo.utils.MCOptionUtils;
 import git.artdeell.mojo.utils.OldVersionsUtils;
 import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 
 import git.artdeell.mojo.R;
 
 public class GameRunner {
+    private static final String BUILTIN_ALIGNER_ASSET =
+            "components/mojo_ltw_aligner/FpIyjNTl-aXkgHMhA.jar";
+    private static final String BUILTIN_ALIGNER_FILENAME =
+            "mojo-ltw-vertex-alignment-fix-1.0.0.jar";
+
+    private static boolean usesFabricOrQuilt(JVersionList.Version version) {
+        String mainClass = version.mainClass;
+        return mainClass != null && (
+                mainClass.startsWith("net.fabricmc.loader.impl.launch.knot.KnotClient") ||
+                mainClass.startsWith("org.quiltmc.loader.impl.launch.knot.KnotClient")
+        );
+    }
+
+    private static boolean supportsBuiltinAlignerVersion(JVersionList.Version version) {
+        String baseVersion = Tools.isValidString(version.inheritsFrom)
+                ? version.inheritsFrom : version.id;
+        if (!Tools.isValidString(baseVersion)) return false;
+        // Match the upstream mod's advertised game versions only.
+        return "1.21.11".equals(baseVersion) || baseVersion.matches("26\\.1\\.[0-9]+");
+    }
+
+    private static boolean isAlignerMod(File modFile) {
+        try (JarFile jar = new JarFile(modFile)) {
+            JarEntry metadata = jar.getJarEntry("fabric.mod.json");
+            if (metadata == null) return false;
+
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    jar.getInputStream(metadata), StandardCharsets.UTF_8))) {
+                StringBuilder jsonText = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    jsonText.append(line);
+                }
+                return "aligner".equals(new JSONObject(jsonText.toString()).optString("id"));
+            }
+        } catch (Exception ignored) {
+            // A broken or unrelated JAR must not block game startup.
+            return false;
+        }
+    }
+
+    private static boolean hasExternalAlignerMod(File gameDir, File bundledJar) {
+        File modsDir = new File(gameDir, "mods");
+        File[] mods = modsDir.listFiles(file ->
+                file.isFile() && file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".jar"));
+        if (mods == null) return false;
+
+        for (File mod : mods) {
+            if (mod.equals(bundledJar)) continue;
+            if (isAlignerMod(mod)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Aligner corrects VertexFormat.Builder attribute offsets. It is a Java/Fabric
+     * compatibility fix, so install it as a small built-in Fabric mod rather than
+     * trying to compensate for the already-built vertex layout inside native LTW.
+     */
+    private static void configureBuiltinAligner(AppCompatActivity activity, File gameDir,
+                                                boolean eligible) {
+        File bundledJar = new File(new File(gameDir, "mods"), BUILTIN_ALIGNER_FILENAME);
+
+        if (!eligible || hasExternalAlignerMod(gameDir, bundledJar)) {
+            if (bundledJar.exists() && !bundledJar.delete()) {
+                Log.w("GameRunner", "Could not remove the bundled LTW vertex alignment fix");
+            }
+            return;
+        }
+
+        try {
+            if (!isAlignerMod(bundledJar)) {
+                Tools.copyAssetFile(activity.getAssets(), BUILTIN_ALIGNER_ASSET, bundledJar, true);
+            }
+            Log.i("GameRunner", "Built-in LTW vertex alignment fix is enabled");
+        } catch (IOException e) {
+            Log.w("GameRunner", "Could not install the built-in LTW vertex alignment fix", e);
+        }
+    }
     /**
      * Optimization mods based on Sodium can mitigate the render distance issue. Check if Sodium
      * or its derivative is currently installed to skip the render distance check.
@@ -216,6 +302,8 @@ public class GameRunner {
         }
 
         boolean isLtw = renderer instanceof GLESRenderSpec.LTWRenderSpec;
+        configureBuiltinAligner(activity, gamedir,
+                isLtw && usesFabricOrQuilt(versionInfo) && supportsBuiltinAlignerVersion(versionInfo));
 
         if(isLtw && checkRenderDistance(versionInfo, gamedir)) {
             if(showDialog(activity, R.string.ltw_render_distance_warning_msg)) return;

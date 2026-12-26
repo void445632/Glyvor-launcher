@@ -49,3 +49,19 @@ Compare GL4ES and OpenLTW on the same device, Minecraft version, world, render d
 resolution, and shader/mod configuration. Record startup success, average FPS, frame pacing,
 visual correctness, and any thermal throttling. Keep whichever renderer is stable on the device;
 do not assume LTW is automatically faster.
+
+
+## Built-in Aligner compatibility fix
+
+For Minecraft 1.21.11 and 26.1.x (the versions listed as compatible upstream), the launcher automatically adds the upstream Aligner
+client mod when all of the following are true: OpenLTW is selected, the version uses
+Fabric or Quilt, and no Aligner mod is already installed in that instance. If the
+conditions no longer apply, only the launcher's own bundled JAR is removed.
+
+The fix aligns vertex attribute offsets in `VertexFormat.Builder.add` to the
+component type's required byte alignment. It addresses the highlighted-block rendering
+artifact described by the upstream project; it is not a shader-cache, chunk-meshing,
+or general FPS optimization.
+
+Upstream source: https://github.com/artdeell/Aligner
+License: MIT. The bundled upstream JAR includes its license notice.
