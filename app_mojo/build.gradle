@@ -307,6 +307,10 @@ afterEvaluate {
         registrar.onlineJarDependency cacioJarUrl, "caciocavallo", "cacio-androidnw", "d0efb5aaba", "", "components/caciocavallo"
 
         registrar.onlineJarDependency cacioJarUrl, "caciocavallo17", "cacio-tta", "-411454b006-1", "-jar-with-dependencies", "components/caciocavallo17"
+
+        // Upstream MIT-licensed Aligner fix for 1.21.11+ Fabric/Quilt on OpenLTW.
+        def alignerJarUrl = "https://api.modrinth.com/maven/%1\\$s/%2\\$s/%3\\$s/%2\\$s-%3\\$s%4\\$s.jar"
+        registrar.onlineJarDependency alignerJarUrl, "modrinth", "FpIyjNTl", "aXkgHMhA", "", "components/mojo_ltw_aligner"
     }
 }
 
