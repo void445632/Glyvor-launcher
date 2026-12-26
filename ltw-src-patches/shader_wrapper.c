@@ -80,8 +80,6 @@ static void shader_source_cache_remove(shader_source_cache_entry_t* entry) {
  */
 static char* optimize_shader_cached(const char* source, GLenum shader_type,
                                     GLint target_version) {
-    size_t source_len = strlen(source);
-    uint64_t hash = shader_source_hash(source, source_len, shader_type, target_version);
     const char* enable_cache = getenv("LTW_ENABLE_SHADER_SOURCE_CACHE");
     const char* disable_cache = getenv("LTW_DISABLE_SHADER_SOURCE_CACHE");
 
@@ -95,6 +93,8 @@ static char* optimize_shader_cached(const char* source, GLenum shader_type,
         return optimize_shader((char*)source, shader_type, 460, target_version);
     }
 
+    size_t source_len = strlen(source);
+    uint64_t hash = shader_source_hash(source, source_len, shader_type, target_version);
     pthread_mutex_lock(&shader_source_cache_mutex);
 
     if (disable_cache == NULL || disable_cache[0] != '1') {
