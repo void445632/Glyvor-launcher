@@ -68,6 +68,7 @@ public class GameRunner {
     private static boolean supportsBuiltinAlignerVersion(JVersionList.Version version) {
         String baseVersion = Tools.isValidString(version.inheritsFrom)
                 ? version.inheritsFrom : version.id;
+        if (!Tools.isValidString(baseVersion)) return false;
         git.artdeell.mojo.modding.ComparableVersionString current =
                 git.artdeell.mojo.modding.ComparableVersionString.parse(baseVersion);
         git.artdeell.mojo.modding.ComparableVersionString minimum =
@@ -125,7 +126,7 @@ public class GameRunner {
         }
 
         try {
-            if (!bundledJar.isFile() || bundledJar.length() == 0) {
+            if (!isAlignerMod(bundledJar)) {
                 Tools.copyAssetFile(activity.getAssets(), BUILTIN_ALIGNER_ASSET, bundledJar, true);
             }
             Log.i("GameRunner", "Built-in LTW vertex alignment fix is enabled");
