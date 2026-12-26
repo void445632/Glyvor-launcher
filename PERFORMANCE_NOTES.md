@@ -36,12 +36,13 @@ The launcher CI now builds LTW from the pinned upstream source commit
 `ltw-src-patches/shader_wrapper.c` before building the AAR.
 
 The native change:
-- Adds a process-local LRU cache for translated shader source, limited to 64 entries
-  and 4 MiB of source-plus-output data.
-- Keys cached translations by the original GLSL source, shader stage, and target GLES
+- Adds an optional process-local LRU cache for translated shader source, limited to 64
+  entries and 4 MiB of source-plus-output data. It is disabled by default because cache
+  lookup adds hashing, allocation, and a process-wide lock.
+- Cache opt-in uses LTW_ENABLE_SHADER_SOURCE_CACHE=1 for controlled A/B tests only.
+- When enabled, entries are keyed by original GLSL source, shader stage, and target GLES
   shading-language version; hash matches are verified against the full source text.
-- Serializes conversion through the wrapper because LTW's GLSL converter is a shared
-  singleton.
+- The default path calls LTW's original converter directly, without the cache mutex.
 - Correctly concatenates multiple strings passed to `glShaderSource` and treats negative
   source lengths as null-terminated strings.
 - Fixes an error-path use-after-free in fragment-output shader patching.
@@ -57,10 +58,10 @@ and tested on a physical device.
 
 ## Driver-side parallel shader compilation
 
-When the underlying GLES driver advertises `GL_KHR_parallel_shader_compile` and
-exports `glMaxShaderCompilerThreadsKHR`, the patched LTW build exposes the equivalent
-desktop `GL_ARB_parallel_shader_compile` entry point and forwards thread-count hints.
-The ARB alias is not advertised when either native capability is missing.
+The parallel-compilation bridge is opt-in and disabled by default. It can be enabled with
+LTW_ENABLE_PARALLEL_SHADER_COMPILE=1 only for controlled device testing. Even then, LTW
+exposes the desktop ARB alias only when the underlying GLES driver advertises
+GL_KHR_parallel_shader_compile and exports glMaxShaderCompilerThreadsKHR.
 
 This lets a game/runtime that uses the extension request background compiler threads and
 poll shader/program completion without a blocking status query. It is a driver capability,
