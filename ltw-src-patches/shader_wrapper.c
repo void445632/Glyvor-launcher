@@ -82,7 +82,18 @@ static char* optimize_shader_cached(const char* source, GLenum shader_type,
                                     GLint target_version) {
     size_t source_len = strlen(source);
     uint64_t hash = shader_source_hash(source, source_len, shader_type, target_version);
+    const char* enable_cache = getenv("LTW_ENABLE_SHADER_SOURCE_CACHE");
     const char* disable_cache = getenv("LTW_DISABLE_SHADER_SOURCE_CACHE");
+
+    /*
+     * Keep the original LTW conversion path as the default. The cache adds
+     * hashing, allocation, and a process-wide lock; enable it only for
+     * controlled A/B testing on a device where it has shown a net benefit.
+     */
+    if (enable_cache == NULL || enable_cache[0] != '1' ||
+        (disable_cache != NULL && disable_cache[0] == '1')) {
+        return optimize_shader((char*)source, shader_type, 460, target_version);
+    }
 
     pthread_mutex_lock(&shader_source_cache_mutex);
 
@@ -111,7 +122,7 @@ static char* optimize_shader_cached(const char* source, GLenum shader_type,
     }
 
     char* converted = optimize_shader((char*)source, shader_type, 460, target_version);
-    if (converted == NULL || (disable_cache != NULL && disable_cache[0] == '1')) {
+    if (converted == NULL) {
         pthread_mutex_unlock(&shader_source_cache_mutex);
         return converted;
     }
