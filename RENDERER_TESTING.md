@@ -32,13 +32,17 @@ it may improve compatibility or performance, but it may also be slower or fail t
 ## Build dependency
 
 Android CI checks out the pinned upstream LTW source commit
-`ec0e899247bf79e93159c9e63e01cad2a54449d4`, applies the optimized shader wrapper from
-`ltw-src-patches/shader_wrapper.c`, builds the AAR, and verifies that both
+`ec0e899247bf79e93159c9e63e01cad2a54449d4`, applies the optimized shader wrapper and
+parallel-compilation bridge from `ltw-src-patches/`, builds the AAR, and verifies that both
 `arm64-v8a/libltw.so` and `armeabi-v7a/libltw.so` are packaged before compiling the launcher.
 The build therefore tests the modified native library rather than silently reusing an
 unmodified upstream AAR.
 
 ## Benchmark notes
+
+The native shader-conversion cache and gated parallel-compilation bridge are intended to
+reduce shader-related first-use stalls when the device/runtime can use them. The ARB alias
+is surfaced only if the native GLES driver exposes the KHR extension and function.
 
 No device-side FPS, frame-time, thermal, or battery benchmark is claimed by this source change.
 Compare the original and optimized OpenLTW builds on the same device, Minecraft version, world,
