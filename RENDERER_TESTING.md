@@ -31,21 +31,19 @@ it may improve compatibility or performance, but it may also be slower or fail t
 
 ## Build dependency
 
-Android CI downloads the latest successful `output-aar` artifact from the upstream
-`MojoLauncher/LTW` repository's `master` branch and verifies that the AAR contains both
-`arm64-v8a/libltw.so` and `armeabi-v7a/libltw.so` before building the launcher. CI fails if
-the dependency is missing or incomplete, rather than silently creating an APK without the
-test backend.
-
-The upstream artifact audited for this experiment was built from LTW commit
-`ec0e899247bf79e93159c9e63e01cad2a54449d4` (2026-12-22). The downloaded AAR artifact ZIP
-SHA-256 was
-`b6a4748fdb4e90a47e0082ebbbe91a30d0a793ac0538e8f527ef7a1f1ed598f4`.
+Android CI checks out the pinned upstream LTW source commit
+`ec0e899247bf79e93159c9e63e01cad2a54449d4`, applies the optimized shader wrapper from
+`ltw-src-patches/shader_wrapper.c`, builds the AAR, and verifies that both
+`arm64-v8a/libltw.so` and `armeabi-v7a/libltw.so` are packaged before compiling the launcher.
+The build therefore tests the modified native library rather than silently reusing an
+unmodified upstream AAR.
 
 ## Benchmark notes
 
 No device-side FPS, frame-time, thermal, or battery benchmark is claimed by this source change.
-Compare GL4ES and OpenLTW on the same device, Minecraft version, world, render distance,
-resolution, and shader/mod configuration. Record startup success, average FPS, frame pacing,
-visual correctness, and any thermal throttling. Keep whichever renderer is stable on the device;
-do not assume LTW is automatically faster.
+Compare the original and optimized OpenLTW builds on the same device, Minecraft version, world,
+render distance, resolution, and shader/mod configuration. Record the first 60 seconds separately
+from the later steady-state period, then repeat the same world load once more. Track average FPS,
+1% low, frame-time spikes, visual correctness, and thermal throttling. This separates one-time
+shader conversion/compilation from chunk generation and sustained rendering. Keep the build
+that is stable on the device; do not assume the cache always improves performance.
