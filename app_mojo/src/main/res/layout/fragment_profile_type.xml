@@ -57,6 +57,38 @@
 
 
 
+        <!-- Native Rust engine -->
+        <TextView
+            android:id="@+id/title_rust_engine_textview"
+            style="@style/TextAppearance.AppCompat.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="@dimen/padding_extra_extra_large"
+            android:text="@string/create_profile_rust_engine" />
+
+        <View
+            style="@style/ThickDivider"
+            android:layout_width="match_parent"
+            android:layout_marginTop="@dimen/padding_large" />
+
+        <com.kdt.mcgui.MineButton
+            android:id="@+id/rust_engine_profile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/padding_large"
+            android:layout_marginTop="@dimen/padding_large"
+            android:text="@string/create_instance_rust_starling" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/padding_large"
+            android:layout_marginTop="4dp"
+            android:text="@string/create_instance_rust_starling_description"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
         <!-- Modded versions -->
 
         <TextView
