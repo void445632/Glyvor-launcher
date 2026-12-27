@@ -7,7 +7,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.view.View;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
@@ -17,9 +16,9 @@ import androidx.annotation.Nullable;
 import androidx.annotation.SuppressLint;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroupAdapter;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.preference.PreferenceFragmentCompat;
 
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
