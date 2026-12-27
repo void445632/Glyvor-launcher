@@ -159,6 +159,24 @@ jobs:
           files: |
             out/MojoLauncher-release.apk
 
+      - name: Publish direct Glyvor APK
+        if: github.repository_owner == 'void445632' && github.ref_name == 'feat/starling-rust-engine'
+        uses: softprops/action-gh-release@v3
+        with:
+          name: Glyvor Launcher — Java + Rust
+          tag_name: glyvor-starling-nightly
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          body: |
+            Glyvor Launcher test build with the Java and embedded Starling Rust engines.
+            Download the app-debug-full.apk asset directly; do not install the Actions artifact ZIP.
+            Minimum Android version declared by the app: Android 5.0 (API 21).
+            Build commit: ${{ github.sha }}
+          files: |
+            out/app-debug-full.apk
+
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
