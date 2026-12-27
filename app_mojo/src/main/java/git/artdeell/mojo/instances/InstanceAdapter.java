@@ -87,10 +87,9 @@ public class InstanceAdapter extends BaseAdapter {
             versionName = v.getContext().getString(R.string.profiles_latest_snapshot);
 
         if (i.isRustEngine()) {
-            versionName = "Rust · Starling " + (versionName == null ? "26.3" : versionName);
-        }
-
-        if (versionName == null && profileName != null)
+            String rustName = profileName == null ? "Starling " + (versionName == null ? "26.3" : versionName) : profileName;
+            extendedTextView.setText(rustName + " · Rust");
+        } else if (versionName == null && profileName != null)
             extendedTextView.setText(profileName);
         else if (versionName != null && profileName == null)
             extendedTextView.setText(versionName);
