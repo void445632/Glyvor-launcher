@@ -3,17 +3,27 @@ package git.artdeell.mojo.prefs.screens;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.View;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.SuppressLint;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceGroupAdapter;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.preference.PreferenceFragmentCompat;
 
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.prefs.BackButtonPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
 /**
@@ -27,6 +37,78 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         view.setBackgroundResource(R.drawable.bg_app);
         super.onViewCreated(view, savedInstanceState);
+        applySettingsCardStyle();
+    }
+
+    private void applySettingsCardStyle() {
+        RecyclerView list = getListView();
+        if (list == null) return;
+
+        list.setClipToPadding(false);
+        list.setPadding(0, dp(list.getContext(), 8), 0, dp(list.getContext(), 16));
+        list.addItemDecoration(new SettingsCardDecoration(list.getContext()));
+    }
+
+    private static int dp(Context context, float value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private static final class SettingsCardDecoration extends RecyclerView.ItemDecoration {
+        private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int horizontalGap;
+        private final int verticalGap;
+        private final float cornerRadius;
+
+        SettingsCardDecoration(Context context) {
+            surfacePaint.setColor(context.getResources().getColor(R.color.settings_card_surface));
+            outlinePaint.setColor(context.getResources().getColor(R.color.settings_card_outline));
+            outlinePaint.setStyle(Paint.Style.STROKE);
+            outlinePaint.setStrokeWidth(dp(context, 1));
+            horizontalGap = dp(context, 12);
+            verticalGap = dp(context, 4);
+            cornerRadius = dp(context, 14);
+        }
+
+        @SuppressLint("RestrictedApi")
+        private boolean isCardPreference(RecyclerView parent, int position) {
+            RecyclerView.Adapter<?> adapter = parent.getAdapter();
+            if (!(adapter instanceof PreferenceGroupAdapter)) return false;
+
+            Preference preference = ((PreferenceGroupAdapter) adapter).getItem(position);
+            return preference != null
+                    && !(preference instanceof PreferenceCategory)
+                    && !(preference instanceof BackButtonPreference);
+        }
+
+        @Override
+        public void getItemOffsets(@NonNull android.graphics.Rect outRect, @NonNull View view,
+                                   @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+            int position = parent.getChildAdapterPosition(view);
+            if (isCardPreference(parent, position)) {
+                outRect.set(horizontalGap, verticalGap, horizontalGap, verticalGap);
+            } else {
+                outRect.set(0, 0, 0, 0);
+            }
+        }
+
+        @Override
+        public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent,
+                           @NonNull RecyclerView.State state) {
+            super.onDraw(canvas, parent, state);
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                int position = parent.getChildAdapterPosition(child);
+                if (position == RecyclerView.NO_POSITION || !isCardPreference(parent, position)) {
+                    continue;
+                }
+
+                android.graphics.RectF bounds = new android.graphics.RectF(
+                        child.getLeft(), child.getTop(), child.getRight(), child.getBottom());
+                canvas.drawRoundRect(bounds, cornerRadius, cornerRadius, surfacePaint);
+                canvas.drawRoundRect(bounds, cornerRadius, cornerRadius, outlinePaint);
+            }
+        }
     }
 
     @Override
