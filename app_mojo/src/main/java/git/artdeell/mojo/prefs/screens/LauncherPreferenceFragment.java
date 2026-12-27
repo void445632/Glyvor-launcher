@@ -1,15 +1,29 @@
 package git.artdeell.mojo.prefs.screens;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.os.Bundle;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroupAdapter;
 import androidx.recyclerview.widget.RecyclerView;
+import git.artdeell.mojo.LauncherActivity;
+import git.artdeell.mojo.R;
+import git.artdeell.mojo.prefs.BackButtonPreference;
+import git.artdeell.mojo.prefs.LauncherPreferences;
+
 
 
 
