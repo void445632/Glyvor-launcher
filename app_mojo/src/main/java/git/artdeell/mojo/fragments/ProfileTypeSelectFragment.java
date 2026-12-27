@@ -11,7 +11,6 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
-import git.artdeell.mojo.instances.StarlingRustBridge;
 
 import java.io.IOException;
 
@@ -34,9 +33,6 @@ public class ProfileTypeSelectFragment extends Fragment {
                 Tools.showError(view.getContext(), e);
             }
         });
-
-        view.findViewById(R.id.rust_engine_profile).setOnClickListener(v ->
-                StarlingRustBridge.open(requireActivity()));
 
         // NOTE: Special care needed! If you wll decide to add these to the back stack, please read
         // the comment in FabricInstallFragment.onDownloadFinished() and amend the code

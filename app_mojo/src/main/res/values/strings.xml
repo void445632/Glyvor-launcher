@@ -324,12 +324,6 @@
     <string name="create_instance_vanilla">Create vanilla instance</string>
     <string name="create_profile_vanilla_like_versions">Vanilla-like versions</string>
     <string name="create_profile_modded_versions">Modded versions</string>
-    <string name="create_profile_rust_engine">Rust engine</string>
-    <string name="create_instance_rust_starling">Starling (Rust)</string>
-    <string name="create_instance_rust_starling_description">Opens the separate Starling app. Create and manage Rust profiles there.</string>
-    <string name="rust_engine_starling_not_installed_title">Starling is not installed</string>
-    <string name="rust_engine_starling_not_installed_message">Install Starling to use the Rust engine. Starling manages its own profiles and currently targets Minecraft Java 26.3; use a Java instance in Glyvor for other Minecraft versions.</string>
-    <string name="rust_engine_download_starling">Get Starling</string>
     <string name="fabric_dl_loader_title">Select versions</string>
     <string name="of_dl_select_version">Select OptiFine version</string>
     <string name="of_dl_failed_to_scrape">Failed to collect data for OptiFine installation</string>

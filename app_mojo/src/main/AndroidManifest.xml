@@ -138,9 +138,6 @@
         </service>
     </application>
     <queries>
-        <package android:name="io.github.juanluci.starling" />
-        <package android:name="io.github.juanluci.starling.preview" />
-        <package android:name="io.github.juanluci.starling.dev" />
         <package android:name="git.mojo.ffmpeg"/>
         <package android:name="git.mojo.angle"/>
         <package android:name="git.mojo.zink"/>
