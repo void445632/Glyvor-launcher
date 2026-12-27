@@ -199,13 +199,13 @@
 
     <string name="preference_mouse_start_title">Enable virtual mouse at startup
     <string name="preference_mouse_start_description">Automatically turn on the virtual mouse when the game starts.
-    <string name="preference_video_title">Graphics & display
+    <string name="preference_video_title">Graphics &amp; display
     <string name="preference_video_description">Choose the renderer, adjust screen resolution, and configure graphics performance.
     <string name="preference_control_title">Controls
     <string name="preference_control_description">Customize touch buttons, gestures, virtual mouse, gyroscope, and controller input.
-    <string name="preference_java_title">Java & memory
+    <string name="preference_java_title">Java &amp; memory
     <string name="preference_java_description">Manage Java versions, Minecraft RAM, and startup options.
-    <string name="preference_misc_title">Downloads & storage
+    <string name="preference_misc_title">Downloads &amp; storage
     <string name="preference_misc_description">Choose download sources, verify game files, and manage storage and launcher data.
     <string name="preference_experimental_title">Advanced options
     <string name="preference_experimental_description">Device-specific troubleshooting options. Change these only when you need them.
@@ -375,11 +375,11 @@
     <string name="notif_download_finished_desc">Click here to start it!</string>
     <string name="preference_category_gestures">Touch gestures
     <string name="preference_category_buttons">On-screen buttons
-    <string name="preference_category_experimental_settings">Experimental & device-specific options
+    <string name="preference_category_experimental_settings">Experimental &amp; device-specific options
     <string name="preference_category_java_tweaks">Java launch options
     <string name="preference_category_main_categories">Settings sections
-    <string name="preference_category_miscellaneous">Downloads & storage
-    <string name="preference_category_video">Graphics & display
+    <string name="preference_category_miscellaneous">Downloads &amp; storage
+    <string name="preference_category_video">Graphics &amp; display
     <string name="notification_permission_dialog_title">Permission request</string>
     <string name="notification_permission_dialog_text">MJLauncher requires a permission to post notifications to prevent game/modpack downloads from stopping when you leave the app. Without this permission, Android may shut down your downloads when you put MJLauncher in background mode.</string>
     <string name="notification_permission_toast">You can always change your mind later by going into Settings</string>
