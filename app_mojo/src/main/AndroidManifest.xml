@@ -139,8 +139,8 @@
         <activity
             android:name="io.github.juanluci.starling.LauncherActivity"
             android:exported="false"
-            android:process=":starling-launcher"
-            android:taskAffinity="${applicationId}.starling-launcher"
+            android:process=":starling_launcher"
+            android:taskAffinity="${applicationId}.starling_launcher"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
@@ -148,7 +148,7 @@
         <activity
             android:name="io.github.juanluci.starling.DiagnosticsActivity"
             android:exported="false"
-            android:process=":starling-diagnostics"
+            android:process=":starling_diagnostics"
             android:theme="@style/Starling.Game"
             android:hardwareAccelerated="false"
             tools:ignore="MissingClass" />
@@ -168,7 +168,7 @@
             android:name="io.github.juanluci.starling.GameFolderProvider"
             android:authorities="${applicationId}.documents"
             android:exported="true"
-            android:process=":starling-documents"
+            android:process=":starling_documents"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS"
             tools:ignore="MissingClass">
