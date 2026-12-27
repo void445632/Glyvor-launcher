@@ -152,6 +152,15 @@ android {
         }
     }
 
+    sourceSets {
+        main {
+            java.srcDir("$buildDir/generated/starling/java")
+            assets.srcDir("$buildDir/generated/starling/assets")
+            res.srcDir("$buildDir/generated/starling/res")
+            jniLibs.srcDir("$buildDir/generated/starling/jniLibs")
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -168,6 +177,7 @@ android {
             useLegacyPackaging = true
         }
         pickFirst '**/libbytehook.so'
+        pickFirst '**/libc++_shared.so'
     }
 
     buildFeatures {

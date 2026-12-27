@@ -124,7 +124,34 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
             getParentFragmentManager().popBackStack();
         }else {
             loadValues(selectedInstance, context);
+            applyEngineVisibility(view, selectedInstance);
         }
+    }
+
+    private void applyEngineVisibility(@NonNull View view, @NonNull Instance instance) {
+        if (!instance.isRustEngine()) return;
+        int[] hidden = {
+                R.id.vprof_editor_version_button,
+                R.id.vprof_editor_ctrl_spinner,
+                R.id.vprof_editor_ctrl_button,
+                R.id.textView7,
+                R.id.vprof_editor_data_label,
+                R.id.vprof_editor_data_checkbox_container,
+                R.id.textView6,
+                R.id.vprof_editor_jre_args,
+                R.id.textView2,
+                R.id.vprof_editor_spinner_runtime,
+                R.id.vprof_editor_runtime_arrow,
+                R.id.textView3,
+                R.id.vprof_editor_instance_renderer,
+                R.id.vprof_editor_renderer_arrow
+        };
+        for (int id : hidden) {
+            View item = view.findViewById(id);
+            if (item != null) item.setVisibility(View.GONE);
+        }
+        mDefaultVersion.setText("Minecraft Java 26.3 · Rust");
+        mDefaultVersion.setEnabled(false);
     }
 
     private View.OnClickListener getControlSelectListener() {
@@ -195,21 +222,22 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
     }
 
     private void save(){
-        //First, check for potential issues in the inputs
-        mInstance.versionId = mDefaultVersion.getText().toString();
-        mInstance.controlLayout = mDefaultControl.getText().toString();
-        mInstance.jvmArgs = mDefaultJvmArgument.getText().toString();
-
         String newName = mDefaultName.getText().toString();
-        if(mInstance.controlLayout.isEmpty()) mInstance.controlLayout = null;
-        if(mInstance.jvmArgs.isEmpty()) mInstance.jvmArgs = null;
+        if (!mInstance.isRustEngine()) {
+            mInstance.versionId = mDefaultVersion.getText().toString();
+            mInstance.controlLayout = mDefaultControl.getText().toString();
+            mInstance.jvmArgs = mDefaultJvmArgument.getText().toString();
 
-        Runtime selectedRuntime = (Runtime) mDefaultRuntime.getSelectedItem();
-        mInstance.selectedRuntime = (selectedRuntime.name.equals("<Default>") || selectedRuntime.versionString == null)
-                ? null : selectedRuntime.name;
+            if(mInstance.controlLayout.isEmpty()) mInstance.controlLayout = null;
+            if(mInstance.jvmArgs.isEmpty()) mInstance.jvmArgs = null;
 
-        if(mDefaultRenderer.getSelectedItemPosition() == mRenderNames.size()) mInstance.renderer = null;
-        else mInstance.renderer = mRenderNames.get(mDefaultRenderer.getSelectedItemPosition());
+            Runtime selectedRuntime = (Runtime) mDefaultRuntime.getSelectedItem();
+            mInstance.selectedRuntime = (selectedRuntime.name.equals("<Default>") || selectedRuntime.versionString == null)
+                    ? null : selectedRuntime.name;
+
+            if(mDefaultRenderer.getSelectedItemPosition() == mRenderNames.size()) mInstance.renderer = null;
+            else mInstance.renderer = mRenderNames.get(mDefaultRenderer.getSelectedItemPosition());
+        }
 
         try {
             if(!newName.isEmpty() && !newName.equals(mInstance.name))

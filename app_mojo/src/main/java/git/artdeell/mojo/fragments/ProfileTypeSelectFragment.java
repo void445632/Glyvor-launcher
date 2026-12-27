@@ -23,6 +23,17 @@ public class ProfileTypeSelectFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        view.findViewById(R.id.rust_engine_profile).setOnClickListener(v -> {
+            try {
+                Instance instance = Instances.createRustEngineInstance();
+                Instances.setSelectedInstance(instance);
+                Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
+                        InstanceEditorFragment.TAG, new Bundle(1));
+            } catch (IOException e) {
+                Tools.showError(view.getContext(), e);
+            }
+        });
+
         view.findViewById(R.id.vanilla_profile).setOnClickListener(v -> {
             try {
                 Instance instance = Instances.createDefaultInstance();

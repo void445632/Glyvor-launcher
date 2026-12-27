@@ -150,6 +150,15 @@ public class Instances {
      * Create a new instance based on a default template.
      * @return the new instance
      */
+    public static Instance createRustEngineInstance() throws IOException {
+        return createInstance((instance) -> {
+            instance.engineType = DisplayInstance.ENGINE_STARLING_RUST;
+            instance.name = "Starling 26.3";
+            instance.versionId = "26.3";
+            instance.sharedData = false;
+        }, "starling");
+    }
+
     public static Instance createDefaultInstance() throws IOException {
         return createInstance((instance)-> {
             instance.sharedData = true;

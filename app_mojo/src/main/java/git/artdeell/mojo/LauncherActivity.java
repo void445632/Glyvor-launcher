@@ -35,6 +35,7 @@ import git.artdeell.mojo.fragments.SelectAuthFragment;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceInstaller;
 import git.artdeell.mojo.instances.Instances;
+import git.artdeell.mojo.instances.RustEngineLauncher;
 import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
@@ -111,6 +112,11 @@ public class LauncherActivity extends BaseActivity {
 
         if(selectedInstance.installer != null) {
             selectedInstance.installer.start();
+            return false;
+        }
+
+        if (selectedInstance.isRustEngine()) {
+            RustEngineLauncher.launch(this, selectedInstance);
             return false;
         }
 

@@ -32,6 +32,13 @@ public class Instance extends DisplayInstance {
     protected Instance() {
     }
 
+    public File getStarlingDirectory() {
+        if (!isRustEngine() || mInstanceRoot == null) {
+            throw new IllegalStateException("Not a Rust engine instance");
+        }
+        return new File(mInstanceRoot, "starling");
+    }
+
     @Override
     protected void sanitize() {
         super.sanitize();

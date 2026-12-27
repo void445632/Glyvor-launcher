@@ -10,3 +10,7 @@
 [submodule "NoBlocklist"]
 	path = NoBlocklist
 	url = https://github.com/MojoLauncher/NoBlocklist
+
+[submodule "starling"]
+	path = starling
+	url = https://github.com/starling-client/starling

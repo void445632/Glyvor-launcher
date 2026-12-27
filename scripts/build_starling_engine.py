@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Build and stage Starling 0.9.3 as Glyvor's embedded Rust engine."""
+from __future__ import annotations
+
+import importlib.util
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "starling"
+PACKAGE = SOURCE / "packaging" / "android"
+JAVA = PACKAGE / "java" / "io" / "github" / "juanluci" / "starling"
+
+
+def once(text: str, old: str, new: str, where: str) -> str:
+    count = text.count(old)
+    if count != 1:
+        raise RuntimeError(f"{where}: expected one source match, found {count}")
+    return text.replace(old, new, 1)
+
+
+def patch_rust() -> None:
+    path = SOURCE / "crates/sunrise-client/src/android.rs"
+    text = path.read_text(encoding="utf-8")
+    text = once(
+        text,
+        """        let private = APP
+            .get()
+            .and_then(AndroidApp::internal_data_path)
+            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
+        """        let private = std::env::var_os("GLYVOR_STARLING_PRIVATE")
+            .map(PathBuf::from)
+            .or_else(|| APP.get().and_then(AndroidApp::internal_data_path).map(|dir| dir.join("starling")))
+            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
+        "Rust first-frame private directory",
+    )
+    text = once(
+        text,
+        """    let private: PathBuf = app
+        .internal_data_path()
+        .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
+        """    let private: PathBuf = std::env::var_os("GLYVOR_STARLING_PRIVATE")
+        .map(PathBuf::from)
+        .or_else(|| app.internal_data_path().map(|dir| dir.join("starling")))
+        .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
+        "Rust private directory",
+    )
+    path.write_text(text, encoding="utf-8")
+
+
+def patch_java() -> None:
+    (JAVA / "AmberHome.java").write_text(
+        """package io.github.juanluci.starling;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.io.File;
+
+final class AmberHome {
+    private static final String PREFS = "starling_engine";
+    private static final String DATA_PATH = "instance_data_path";
+    private AmberHome() {}
+
+    static File dir(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String path = prefs.getString(DATA_PATH, null);
+        File folder = path == null || path.trim().isEmpty()
+                ? new File(context.getFilesDir(), "starling") : new File(path);
+        if (!folder.isDirectory() && !folder.mkdirs()) {
+            android.util.Log.e("starling", "Cannot create instance folder: " + folder);
+        }
+        return folder;
+    }
+}
+""",
+        encoding="utf-8",
+    )
+
+    for name in ("StarlingActivity.java", "DiagnosticsActivity.java"):
+        path = JAVA / name
+        text = path.read_text(encoding="utf-8")
+        text = once(
+            text,
+            "package io.github.juanluci.starling;\n",
+            "package io.github.juanluci.starling;\n\nimport git.artdeell.mojo.R;\n",
+            f"{name} host R import",
+        )
+        path.write_text(text, encoding="utf-8")
+
+    replacements = {
+        "NativeMods.java": [("context.getFilesDir()", "AmberHome.dir(context)")],
+        "UpdateProvider.java": [("getContext().getFilesDir()", "AmberHome.dir(getContext())")],
+        "GameFolderProvider.java": [("context.getFilesDir()", "AmberHome.dir(context)")],
+        "SunriseImport.java": [("activity.getFilesDir()", "AmberHome.dir(activity)")],
+        "StartupRecovery.java": [("context.getFilesDir()", "AmberHome.dir(context)")],
+        "LauncherActivity.java": [
+            ("context.getFilesDir()", "AmberHome.dir(context)"),
+            ("activity.getFilesDir()", "AmberHome.dir(activity)"),
+        ],
+        "DiagnosticsActivity.java": [
+            ("new File(getFilesDir(),", "new File(AmberHome.dir(this),"),
+            ("GameFolder.choose(getFilesDir(),", "GameFolder.choose(AmberHome.dir(this),"),
+            ("getFilesDir().getAbsolutePath()", "AmberHome.dir(this).getAbsolutePath()"),
+        ],
+        "StarlingActivity.java": [
+            ("GameFolder.choose(getFilesDir(),", "GameFolder.choose(AmberHome.dir(this),"),
+        ],
+    }
+    for name, edits in replacements.items():
+        path = JAVA / name
+        text = path.read_text(encoding="utf-8")
+        for old, new in edits:
+            if old not in text:
+                raise RuntimeError(f"{name}: expected data directory reference missing: {old}")
+            text = text.replace(old, new)
+        if "getFilesDir()" in text:
+            raise RuntimeError(f"{name}: unpatched getFilesDir() reference remains")
+        path.write_text(text, encoding="utf-8")
+
+    path = JAVA / "StarlingActivity.java"
+    text = path.read_text(encoding="utf-8")
+    text = once(
+        text,
+        """        try {
+            Os.setenv("RUST_MIN_STACK",
+                    android.os.Process.is64Bit() ? "16777216" : "8388608", false);
+        } catch (ErrnoException e) {
+            // std's default then.
+        }
+        String stamp = NativeMods.stamp(this);""",
+        """        try {
+            Os.setenv("RUST_MIN_STACK",
+                    android.os.Process.is64Bit() ? "16777216" : "8388608", false);
+            Os.setenv("GLYVOR_STARLING_PRIVATE", AmberHome.dir(this).getAbsolutePath(), true);
+        } catch (ErrnoException e) {
+            android.util.Log.e("starling", "Cannot set Rust instance folder", e);
+        }
+        String stamp = NativeMods.stamp(this);""",
+        "NativeActivity Rust instance environment",
+    )
+    start = text.index("    static String sharedFolder(Context context) {")
+    end = text.index("\n    }", start) + len("\n    }")
+    text = text[:start] + """    static String sharedFolder(Context context) {
+        // Glyvor keeps every Rust instance inside its own private data directory.
+        return null;
+    }""" + text[end:]
+    text = once(
+        text,
+        """    public boolean releaseBuild() {
+        return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)
+                == 0;
+    }""",
+        """    public boolean releaseBuild() {
+        // Starling engine updates are distributed with the Glyvor APK.
+        return false;
+    }""",
+        "disable standalone Starling updater",
+    )
+    path.write_text(text, encoding="utf-8")
+
+
+def copy_file(source: Path, destination: Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+
+
+def copy_tree(source: Path, destination: Path) -> None:
+    shutil.rmtree(destination, ignore_errors=True)
+    shutil.copytree(source, destination)
+
+
+def build(profile: str, output: Path) -> None:
+    if not (SOURCE / ".git").exists():
+        raise RuntimeError("Starling submodule missing; initialize submodules first")
+    module_path = PACKAGE / "build_apk.py"
+    if not module_path.is_file():
+        raise RuntimeError("Starling source does not match the pinned 0.9.3 layout")
+
+    patch_rust()
+    patch_java()
+
+    spec = importlib.util.spec_from_file_location("glyvor_starling_build", module_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Cannot import Starling Android build module")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    sdk_value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    if not sdk_value:
+        raise RuntimeError("ANDROID_HOME / ANDROID_SDK_ROOT is not set")
+    sdk = Path(sdk_value)
+    ndk = Path(os.environ.get("ANDROID_NDK_HOME") or sdk / "ndk" / module.NDK)
+    required = (
+        ndk,
+        sdk / "build-tools" / module.BUILD_TOOLS,
+        sdk / "platforms" / f"android-{module.PLATFORM}" / "android.jar",
+    )
+    missing = [str(path) for path in required if not path.exists()]
+    if missing:
+        raise RuntimeError("Android build dependency missing: " + ", ".join(missing))
+
+    output.mkdir(parents=True, exist_ok=True)
+    module.build_library(profile, ndk, sdk, module.ABI)
+    triple = module.TARGETS[module.ABI][0]
+    profile_dir = "debug" if profile == "dev" else profile
+    built = SOURCE / "target" / triple / profile_dir / f"lib{module.LIBRARY}.so"
+    if not built.is_file():
+        raise RuntimeError(f"Rust engine output missing: {built}")
+
+    jni = output / "jniLibs" / module.ABI
+    jni.mkdir(parents=True, exist_ok=True)
+    module.run(
+        module.ndk_tool(ndk, "llvm-strip"), "--strip-unneeded",
+        "-o", jni / f"lib{module.LIBRARY}.so", built,
+    )
+
+    native = output / "native-work"
+    native.mkdir(parents=True, exist_ok=True)
+    libraries = {}
+    libraries.update(module.build_launchers(ndk, native, module.ABI))
+    libraries.update(module.build_adrenotools(ndk, native, module.ABI))
+    for name, source in libraries.items():
+        if name == "libc++_shared.so" and (jni / name).exists():
+            continue
+        copy_file(Path(source), jni / name)
+
+    assets = module.assets(output / "asset-work", module.ABI)
+    copy_tree(assets, output / "assets")
+    copy_tree(PACKAGE / "java", output / "java")
+
+    res = output / "res"
+    shutil.rmtree(res, ignore_errors=True)
+    for name in ("diagnostics.xml", "folders.xml", "themes.xml"):
+        copy_file(PACKAGE / "res" / "values" / name, res / "values" / name)
+    copy_file(PACKAGE / "res" / "values-v31" / "themes.xml",
+              res / "values-v31" / "themes.xml")
+
+    source_theme = (SOURCE / "crates/sunrise-theme/src/lib.rs").read_text(encoding="utf-8")
+    dark = source_theme.split("pub const DARK: Palette = Palette {", 1)[1].split("};", 1)[0]
+    colors = dict(re.findall(r"(\w+): 0x([0-9a-fA-F]{6})", dark))
+    names = ("page", "rule", "ink", "ink_soft", "accent", "on_accent")
+    if not all(name in colors for name in names):
+        raise RuntimeError("Starling theme palette has changed; resource generation stopped")
+    values = "\n".join(
+        f'<color name="starling_{name}">#{colors[name]}</color>' for name in names
+    )
+    (res / "values").mkdir(parents=True, exist_ok=True)
+    (res / "values" / "starling-colors.xml").write_text(
+        f"<resources>\n{values}\n</resources>\n", encoding="utf-8"
+    )
+
+    licenses = output / "assets" / "licenses" / "starling"
+    licenses.mkdir(parents=True, exist_ok=True)
+    for name in ("LICENSE", "LICENSING.md", "THIRD_PARTY_NOTICES.md"):
+        copy_file(SOURCE / name, licenses / name)
+    imports = SOURCE / "LICENSES" / "IMPORTS"
+    if imports.is_dir():
+        copy_tree(imports, licenses / "IMPORTS")
+
+    shutil.rmtree(native, ignore_errors=True)
+    shutil.rmtree(output / "asset-work", ignore_errors=True)
+    print(f"Starling {module.VERSION_NAME} embedded engine staged at {output}", flush=True)
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--profile", choices=("quick", "fast", "release"), default="quick")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    build(args.profile, args.output.resolve())

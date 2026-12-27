@@ -7,6 +7,14 @@ public class DisplayInstance {
     public String name;
     public String versionId;
     public String icon;
+    public String engineType;
+
+    public static final String ENGINE_JAVA = "java";
+    public static final String ENGINE_STARLING_RUST = "starling_rust";
+
+    public boolean isRustEngine() {
+        return ENGINE_STARLING_RUST.equals(engineType);
+    }
 
     protected void sanitize() {
         sanitizeIcon();
