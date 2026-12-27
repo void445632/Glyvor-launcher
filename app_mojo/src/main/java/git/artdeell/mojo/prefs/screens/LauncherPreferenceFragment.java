@@ -24,13 +24,6 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.prefs.BackButtonPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
-
-
-
-
-
-
-
 /**
  * Preference for the main screen, any sub-screen should inherit this class for consistent behavior,
  * overriding only onCreatePreferences
@@ -160,25 +153,9 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         mVisibilityUpdater = this::updateVisibility;
         addPreferencesFromResource(R.xml.pref_main);
         setupNotificationRequestPreference();
-        setupNavigationIndicators();
     }
 
-    private void setupNavigationIndicators() {
-        String[] navigationPreferences = {
-                "video_screen_setting",
-                "control_screen_setting",
-                "java_screen_setting",
-                "misc_screen_setting",
-                "experimental_screen_setting"
-        };
-
-        for (String key : navigationPreferences) {
-            requirePreference(key).setWidgetLayoutResource(R.layout.preference_navigation_chevron);
-        }
-    }
-
-    private void updateVisibility(){
-        requirePreference("notification_permission_request").setVisible(!getLauncherActivity().checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS));
+    private void setupNavigationIndic        requirePreference("notification_permission_request").setVisible(!getLauncherActivity().checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS));
     }
 
     private void setupNotificationRequestPreference() {
