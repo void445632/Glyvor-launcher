@@ -216,7 +216,7 @@
     <string name="preference_use_angle_title">Use ANGLE graphics layer</string>
     <string name="preference_use_angle_description">Uses ANGLE instead of the device graphics driver. It may fix rendering problems with some mods or GPUs.</string>
     <string name="preference_force_english_title">Use English text</string>
-    <string name="preference_force_english_description">Shows the launcher's original English labels. Restart the launcher to apply this change.</string>
+    <string name="preference_force_english_description">Shows the launcher\'s original English labels. Restart the launcher to apply this change.</string>
     <string name="preference_edit_controls_title">Edit touch layout</string>
     <string name="preference_edit_controls_summary">Move, resize, add, or remove the on-screen control buttons.</string>
 
@@ -302,7 +302,7 @@
     <string name="preference_microphone_access_description">Requests microphone access for games or features that need audio input.</string>
 
     <string name="preference_force_big_core_title">Prefer the fastest CPU core</string>
-    <string name="preference_force_big_core_desc">Runs the game's rendering thread on the CPU core with the highest maximum frequency. This may increase heat and battery use.</string>
+    <string name="preference_force_big_core_desc">Runs the game\'s rendering thread on the CPU core with the highest maximum frequency. This may increase heat and battery use.</string>
     <string name="version_select_hint">Select a version</string>
     <string name="forge_dl_progress">Downloading installer for %s</string>
     <string name="forge_dl_searching">Searching for Forge version number</string>
@@ -334,7 +334,7 @@
     <string name="hint_search_modpack">Search for modpacks</string>
 
     <string name="preference_vulkan_driver_system_title">Use the system Vulkan driver</string>
-    <string name="preference_vulkan_driver_system_description">Uses the Android device's Vulkan driver instead of the selected custom driver.</string>
+    <string name="preference_vulkan_driver_system_description">Uses the Android device\'s Vulkan driver instead of the selected custom driver.</string>
 
     <string name="generic_install">Install</string>
     <string name="generic_apply">Apply</string>
