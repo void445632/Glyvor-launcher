@@ -49,19 +49,19 @@
 
 
     <string name="mcl_setting_title_use_surface_view">Use alternate rendering surface</string>
-    <string name="mcl_setting_subtitle_use_surface_view">May improve graphics performance on some devices. Change this only if the normal rendering mode causes problems.</string>
+    <string name="mcl_setting_subtitle_use_surface_view">Uses a different way to show the game on screen. Try it only if you have display problems such as a black screen or flickering.</string>
     <string name="mcl_setting_title_ignore_notch">Ignore camera cutout</string>
-    <string name="mcl_setting_subtitle_ignore_notch">Lets the game use the screen area around the camera cutout for a larger view.</string>
+    <string name="mcl_setting_subtitle_ignore_notch">Lets the game use the screen space around the front camera. Turn this off if game buttons or text are hidden.</string>
     <string name="mcl_setting_title_resolution_scaler">Game resolution scale</string>
-    <string name="mcl_setting_subtitle_resolution_scaler">Lower the percentage to reduce graphics load. 100% uses the full screen resolution.</string>
+    <string name="mcl_setting_subtitle_resolution_scaler">Controls how sharp the game looks. A lower value can make the phone work less, but the picture may look blurrier. 100% uses the full screen resolution.</string>
     <string name="mcl_setting_title_longpresstrigger">Long-press delay</string>
-    <string name="mcl_setting_subtitle_longpresstrigger">Choose how long you must hold before breaking a block or dropping an item.</string>
+    <string name="mcl_setting_subtitle_longpresstrigger">Sets how long you must hold your finger before the game counts it as a long press, such as when breaking a block.</string>
     <string name="mcl_setting_title_buttonscale">On-screen button size</string>
-    <string name="mcl_setting_subtitle_buttonscale">Make the touch control buttons larger or smaller.</string>
+    <string name="mcl_setting_subtitle_buttonscale">Changes the size of the buttons shown while playing. Make them larger if they are hard to tap, or smaller if they cover too much of the screen.</string>
     <string name="mcl_setting_title_mousescale">Virtual mouse size</string>
-    <string name="mcl_setting_subtitle_mousescale">Change the size of the on-screen mouse pointer.</string>
+    <string name="mcl_setting_subtitle_mousescale">Changes the size of the pointer used like a computer mouse on the screen.</string>
     <string name="mcl_setting_title_javaargs">Extra Java startup arguments</string>
-    <string name="mcl_setting_subtitle_javaargs">Advanced JVM options passed when Minecraft starts. Incorrect values may stop the game from launching.</string>
+    <string name="mcl_setting_subtitle_javaargs">Extra commands used when Minecraft starts. Leave this unchanged unless a trusted guide tells you exactly what to enter.</string>
     <string name="mcl_setting_category_renderer">Graphics renderer</string>
     <string name="mcl_setting_renderer_gles2_4">GL4ES (OpenGL ES 2) - 1.21.4 and lower</string>
     <string name="mcl_setting_renderer_ltw">LTW (OpenGL ES 3) - 1.17+ only</string>
@@ -75,7 +75,7 @@
     <string name="mcl_setting_veroption_oldalpha">Old-alpha</string>
     <string name="mcl_setting_veroption_oldbeta">Old-beta</string>
     <string name="mcl_setting_java_sandbox">Sandbox protection for .jar files</string>
-    <string name="mcl_setting_java_sandbox_subtitle">Controls whether Java sandbox protection is available when running .jar files.</string>
+    <string name="mcl_setting_java_sandbox_subtitle">Adds a layer of protection when running .jar files. Keep this enabled unless a trusted app specifically needs it turned off.</string>
     <string name="mcl_version_clone">Clone</string>
 
     <!-- Global strings -->
@@ -168,11 +168,11 @@
     <string name="dl_library_sha_unknown">Library %s can\'t be checked, have to assume it\'s good</string>
     <string name="dl_library_sha_pass">Library %s is fine and usable</string>
     <string name="mcl_disable_gestures">Disable gestures</string>
-    <string name="mcl_disable_gestures_subtitle">Disables gestures, such as hold to break block, and tap to place a block.</string>
+    <string name="mcl_disable_gestures_subtitle">Turns off touch shortcuts such as holding to break a block or tapping to place one. Use this if these shortcuts get in your way.</string>
     <string name="mcl_disable_swap_hand">Disable double tap to swap hands</string>
-    <string name="mcl_disable_swap_hand_subtitle">Disables double tapping on the hotbar item to swap it in the second hand.</string>
+    <string name="mcl_disable_swap_hand_subtitle">Stops a quick double tap on a hotbar item from moving it to your other hand.</string>
     <string name="mcl_setting_title_mousespeed">Virtual mouse speed</string>
-    <string name="mcl_setting_subtitle_mousespeed">Adjust how quickly the virtual mouse pointer moves.</string>
+    <string name="mcl_setting_subtitle_mousespeed">Controls how quickly the on-screen mouse pointer moves.</string>
     <string name="customctrl_passthru">Mouse pass-thru</string>
     <string name="customctrl_swipeable">Swipeable</string>
     <string name="customctrl_forward_lock">Forward lock</string>
@@ -180,13 +180,13 @@
     <string name="memory_warning_msg">The current amount of free RAM (%d) is lower than allocated RAM (%d), which may lead to crashes. Change the allocation if the game crashes.</string>
     <string name="address_memory_warning_msg">The current amount of free addressable RAM space (%d) is lower than the allocated RAM (%d), which will lead to crashes. Change the allocation if the game crashes.</string>
     <string name="mcl_memory_allocation">Minecraft RAM allocation</string>
-    <string name="mcl_memory_allocation_subtitle">Sets the maximum memory available to the Java game process. Leave enough RAM for Android and other apps.</string>
+    <string name="mcl_memory_allocation_subtitle">Sets the maximum memory Minecraft can use. Leave enough memory for Android and other apps. Giving Minecraft too much can cause slowdowns or crashes.</string>
     <string name="multirt_runtime_corrupt">Corrupted Java Runtime</string>
     <string name="multirt_runtime_incompatiblearch">Incompatible architecture: %s</string>
     <string name="multirt_config_title">Java Runtimes</string>
     <string name="multirt_config_add">Add new</string>
     <string name="multirt_title">Java runtime manager</string>
-    <string name="multirt_subtitle">Install, remove, or choose the Java versions used by Minecraft.</string>
+    <string name="multirt_subtitle">Install or remove Java versions, then choose which version Minecraft should use.</string>
     <string name="multirt_progress_caching">Caching...</string>
     <string name="multirt_config_setdefault">Set default</string>
     <string name="multirt_config_setdefault_already">Default</string>
@@ -198,37 +198,37 @@
     <string name="pvc_jvmArgs">JVM arguments</string>
 
     <string name="preference_mouse_start_title">Enable virtual mouse at startup</string>
-    <string name="preference_mouse_start_description">Automatically turn on the virtual mouse when the game starts.</string>
+    <string name="preference_mouse_start_description">Turns on the on-screen mouse automatically whenever a game starts.</string>
     <string name="preference_video_title">Graphics &amp; display</string>
-    <string name="preference_video_description">Choose the renderer, adjust screen resolution, and configure graphics performance.</string>
+    <string name="preference_video_description">Change how the game is drawn on screen, adjust picture quality, and try options that may improve graphics performance.</string>
     <string name="preference_control_title">Controls</string>
-    <string name="preference_control_description">Customize touch buttons, gestures, virtual mouse, gyroscope, and controller input.</string>
+    <string name="preference_control_description">Set up the buttons on the screen and choose how touch, phone movement, a controller, or a keyboard control the game.</string>
     <string name="preference_java_title">Java &amp; memory</string>
-    <string name="preference_java_description">Manage Java versions, Minecraft RAM, and startup options.</string>
+    <string name="preference_java_description">Choose which Java version starts Minecraft and set how much phone memory the game can use.</string>
     <string name="preference_misc_title">Downloads &amp; storage</string>
-    <string name="preference_misc_description">Choose download sources, verify game files, and manage storage and launcher data.</string>
+    <string name="preference_misc_description">Choose where game files are downloaded from, check that downloads are complete, and manage saved launcher files.</string>
     <string name="preference_experimental_title">Advanced options</string>
-    <string name="preference_experimental_description">Device-specific troubleshooting options. Change these only when you need them.</string>
+    <string name="preference_experimental_description">Extra options for fixing problems on certain phones. Leave these unchanged unless you are following a specific troubleshooting guide.</string>
     <string name="preference_sustained_performance_title">Sustained performance mode</string>
-    <string name="preference_sustained_performance_description">Requests steadier performance during long sessions. Peak speed may be lower to help control heat.</string>
+    <string name="preference_sustained_performance_description">Asks the phone to keep game performance steadier during long play. The phone may lower its speed to control heat.</string>
     <string name="preference_force_vsync_title">Enable V-Sync</string>
-    <string name="preference_force_vsync_description">Synchronizes frames with the screen refresh rate. This can reduce screen tearing but may lower the frame rate.</string>
+    <string name="preference_force_vsync_description">Matches game frames to the screen refresh to reduce horizontal image breaks. It may add a little delay or lower the frame rate.</string>
     <string name="preference_use_angle_title">Use ANGLE graphics layer</string>
-    <string name="preference_use_angle_description">Uses ANGLE instead of the device graphics driver. It may fix rendering problems with some mods or GPUs.</string>
+    <string name="preference_use_angle_description">Tries a different way to draw the game. It may fix visual problems on some phones, but it can also reduce performance.</string>
     <string name="preference_force_english_title">Use English text</string>
-    <string name="preference_force_english_description">Shows the launcher\'s original English labels. Restart the launcher to apply this change.</string>
+    <string name="preference_force_english_description">Show the launcher text in English. Restart the launcher for this change to take effect.</string>
     <string name="preference_edit_controls_title">Edit touch layout</string>
-    <string name="preference_edit_controls_summary">Move, resize, add, or remove the on-screen control buttons.</string>
+    <string name="preference_edit_controls_summary">Open the editor to move, resize, add, or remove the buttons shown while playing.</string>
 
     <string name="preference_category_gyro_controls">Gyroscope</string>
     <string name="preference_category_virtual_mouse">Virtual mouse</string>
 
     <string name="preference_gyro_invert_x_axis">Reverse horizontal movement</string>
     <string name="preference_gyro_invert_y_axis">Reverse vertical movement</string>
-    <string name="preference_gyro_invert_x_axis_description">Reverses left and right movement from the gyroscope.</string>
-    <string name="preference_gyro_invert_y_axis_description">Reverses up and down movement from the gyroscope.</string>
+    <string name="preference_gyro_invert_x_axis_description">Reverses left and right movement when you tilt your phone.</string>
+    <string name="preference_gyro_invert_y_axis_description">Reverses up and down movement when you tilt your phone.</string>
     <string name="preference_gyro_smoothing_title">Smooth gyroscope movement</string>
-    <string name="preference_gyro_smoothing_description">Reduces small unwanted movements. This may add a little input delay.</string>
+    <string name="preference_gyro_smoothing_description">Filters out tiny unwanted movements when you tilt your phone. This can make aiming steadier, but may make the controls respond a little slower.</string>
 
     <string name="preference_back_title">Back to the last screen</string>
     <string name="unnamed">Unnamed</string>
@@ -268,20 +268,20 @@
     <string name="mc_not_owned">It seems like this account does not have an MC profile. If you have Xbox Game Pass, please log in to the game\'s website and set up your profile.</string>
     <string name="xerr_not_available">Xbox Live is not available in your country</string>
     <string name="preference_enable_gyro_title">Use phone movement as a control</string>
-    <string name="preference_enable_gyro_description">Turn your phone to look around in the game.</string>
+    <string name="preference_enable_gyro_description">Lets you look around in the game by tilting your phone.</string>
     <string name="preference_gyro_sensitivity_title">Gyroscope sensitivity</string>
-    <string name="preference_gyro_sensitivity_description">Controls how much the in-game view moves when you tilt your phone.</string>
+    <string name="preference_gyro_sensitivity_description">Controls how far the game view moves when you tilt your phone. Higher values make it move farther.</string>
     <string name="toast_turn_on_gyro">Enable gyroscope controls first to use this!</string>
     <string name="preference_gyro_sample_rate_title">Gyroscope update interval</string>
-    <string name="preference_gyro_sample_rate_description">Controls how often the sensor is read. A longer interval may reduce workload but feel less responsive.</string>
+    <string name="preference_gyro_sample_rate_description">Controls how often the phone checks its motion sensor. A shorter interval may feel quicker but can use more power.</string>
     <string name="microsoft_login_retry_later">Too many requests, please try again later.</string>
     <string name="microsoft_login_generic">Error: %s</string>
     <string name="storage_required">MJLauncher requires external storage to be attached. Please reconnect it and restart the app.</string>
     <string name="mcl_setting_title_buttonallcaps">Only use capital letters in button labels</string>
-    <string name="mcl_setting_subtitle_buttonallcaps">Disable this if you want to use lowercase letters in your controls.</string>
+    <string name="mcl_setting_subtitle_buttonallcaps">Turn this off to show button labels in lowercase instead of using ALL CAPITAL LETTERS.</string>
     <string name="create_instance">Create new instance</string>
     <string name="preference_shader_dump_title">Save converted shaders to the log</string>
-    <string name="preference_shader_dump_description">Writes converted shader information to the log file for graphics troubleshooting.</string>
+    <string name="preference_shader_dump_description">Saves graphics troubleshooting details in the log file. This is useful when someone is helping you diagnose a graphics problem.</string>
     <string name="percent_format">%d%%</string>
     <string name="millisecond_format">%d ms</string>
     <string name="customctrl_editor_exit_title">Leaving?</string>
@@ -294,15 +294,15 @@
     <string name="preference_controller_map_wiped">The controller config has been wiped.</string>
     <string name="preference_category_controller_settings">Game controller</string>
     <string name="preference_wipe_controller_title">Reset controller button mapping</string>
-    <string name="preference_wipe_controller_description">Clears the custom mappings and restores the default controller layout.</string>
+    <string name="preference_wipe_controller_description">Removes your custom controller button setup and restores the original button layout.</string>
     <string name="preference_deadzone_scale_title">Joystick dead zone</string>
-    <string name="preference_deadzone_scale_description">Increase this value if a joystick moves even when you are not touching it.</string>
+    <string name="preference_deadzone_scale_description">Sets how far you must move a joystick before the game notices it. Increase this value if the joystick moves even when you are not touching it.</string>
 
     <string name="preference_microphone_access_title">Allow microphone access</string>
-    <string name="preference_microphone_access_description">Requests microphone access for games or features that need audio input.</string>
+    <string name="preference_microphone_access_description">Allows games or features that record sound to use the microphone. Only allow this when you need it.</string>
 
     <string name="preference_force_big_core_title">Prefer the fastest CPU core</string>
-    <string name="preference_force_big_core_desc">Runs the game\'s rendering thread on the CPU core with the highest maximum frequency. This may increase heat and battery use.</string>
+    <string name="preference_force_big_core_desc">Tries to run Minecraft graphics work on the phone fastest CPU core. This may not improve speed and can use more battery or produce more heat.</string>
     <string name="version_select_hint">Select a version</string>
     <string name="forge_dl_progress">Downloading installer for %s</string>
     <string name="forge_dl_searching">Searching for Forge version number</string>
@@ -334,7 +334,7 @@
     <string name="hint_search_modpack">Search for modpacks</string>
 
     <string name="preference_vulkan_driver_system_title">Use the system Vulkan driver</string>
-    <string name="preference_vulkan_driver_system_description">Uses the Android device\'s Vulkan driver instead of the selected custom driver.</string>
+    <string name="preference_vulkan_driver_system_description">Uses the graphics driver that came with Android instead of a separately installed driver. This may solve some issues, but the result depends on the phone.</string>
 
     <string name="generic_install">Install</string>
     <string name="generic_apply">Apply</string>
@@ -368,9 +368,9 @@
     <string name="dl_turn_off_manifest_checks">Turn off manifest checks</string>
     <string name="dl_switch_to_official_site">Switch to official site</string>
     <string name="preference_download_source_title">Game download source</string>
-    <string name="preference_download_source_description">Choose the server or mirror used to download game files.</string>
+    <string name="preference_download_source_description">Choose the server used to download Minecraft files. The default is usually the best choice; change it only if downloads are slow or fail.</string>
     <string name="preference_verify_manifest_title">Verify version information</string>
-    <string name="preference_verify_manifest_description">Checks the downloaded game version metadata before using it.</string>
+    <string name="preference_verify_manifest_description">Checks the version information for Minecraft before using the downloaded files. This helps find missing or mismatched files.</string>
     <string name="notif_download_finished">The game is ready to launch</string>
     <string name="notif_download_finished_desc">Click here to start it!</string>
     <string name="preference_category_gestures">Touch gestures</string>
@@ -384,7 +384,7 @@
     <string name="notification_permission_dialog_text">MJLauncher requires a permission to post notifications to prevent game/modpack downloads from stopping when you leave the app. Without this permission, Android may shut down your downloads when you put MJLauncher in background mode.</string>
     <string name="notification_permission_toast">You can always change your mind later by going into Settings</string>
     <string name="preference_ask_for_notification_title">Background download notifications</string>
-    <string name="preference_ask_for_notification_description">Allow notifications so game and modpack downloads can continue while the launcher is in the background.</string>
+    <string name="preference_ask_for_notification_description">Allow the launcher to show download progress and alerts while it is running in the background.</string>
     <string name="preference_vsync_in_zink_title">Allow V-Sync with Zink</string>
     <string name="preference_vsync_in_zink_description">Lets Zink use the system V-Sync feature. Turn this off if the launcher starts crashing with Zink after a system update.</string>
     <string name="exception_failed_to_unpack_jre17">Failed to install JRE 17</string>
@@ -432,7 +432,7 @@
     <string name="customctrl_visibility_in_menus">In menus</string>
     <string name="controller_remapper_expand_entry">Expand to change keycodes</string>
     <string name="preference_remap_controller_title">Change controller button mapping</string>
-    <string name="preference_remap_controller_description">Choose which keyboard key is sent when you press each controller button.</string>
+    <string name="preference_remap_controller_description">Choose what happens in Minecraft when you press each button on your controller.</string>
     <string name="mcl_button_social_media">Discord</string>
     <string name="ltw_render_distance_warning_msg">Your GPU is not capable of rendering above 7 render distance without Sodium or other similar mods. The render distance will be automatically reduced when you click "OK".</string>
     <string name="mcl_button_open_directory">Open game directory</string>
@@ -460,9 +460,9 @@
     <string name="newerdl_downloading_files_count">Downloading files… (%d/%d, %.2f MB/s)</string>
     <string name="newerdl_downloading_files_size">Downloading files… (%.2f/%.2f MB, %.2f MB/s)</string>
     <string name="preference_verify_game_files_title">Verify downloaded game files</string>
-    <string name="preference_verify_game_files_description">Checks downloaded files against their expected checksums and sizes. Damaged or incomplete files can be downloaded again.</string>
+    <string name="preference_verify_game_files_description">Checks downloaded files to make sure they are complete and not damaged. The launcher can download a file again if a problem is found.</string>
     <string name="preference_go_vroom_title">Faster repeat startup</string>
-    <string name="preference_go_vroom_description">Skips some file checksum checks on consecutive launches to start the game faster. Turn this off if you suspect game files are damaged.</string>
+    <string name="preference_go_vroom_description">Skips some file checks on later launches to start the game faster. Turn this off if you think a game file is damaged or the game will not start.</string>
     <string name="vml_fail_load_runtime">Failed to load the Java virtual machine: %s</string>
     <string name="vml_fail_create_runtime">Failed to create the Java virtual machine: %s</string>
     <string name="vml_fail_find_hooks_native">Failed to find native hooks.</string>
@@ -491,12 +491,12 @@
     <string name="instance_delete_confirmation">Are you sure you want to delete the instance? This will permanently delete all worlds, mods, resources and any other data in the instance directory. This action cannot be undone!</string>
     <string name="import_local_modpack">Import local modpack</string>
     <string name="preference_sysmem_title">Render directly to system memory</string>
-    <string name="preference_sysmem_summary">A device-specific Freedreno option. Try it if you have low performance or graphics problems; results vary by device.</string>
+    <string name="preference_sysmem_summary">A special option for some Freedreno graphics drivers. Try it only when the game has slow performance or graphics problems; it may not help every phone.</string>
     <string name="preference_category_keyboard">On-screen keyboard</string>
     <string name="preference_keyboard_autopan_title">Move the game view for the keyboard</string>
-    <string name="preference_keyboard_autopan_summary">Moves the game view when the on-screen keyboard would cover it. This does not affect custom controls with their own keyboard movement action.</string>
+    <string name="preference_keyboard_autopan_summary">Moves the game view when the on-screen keyboard covers it. This does not change the buttons you have customized.</string>
     <string name="preference_data_migration_title">Import data from another installation</string>
-    <string name="preference_data_migration_summary">Copy instances and control layouts from an older launcher installation.</string>
+    <string name="preference_data_migration_summary">Select an older launcher folder to copy your game installations and touch-control layouts into this launcher.</string>
     <string name="migration_progress_foreign">Provide a correct old installation!</string>
     <string name="migration_progress_failed">Failed to migrate data!</string>
     <string name="migration_progress_finish">Data migration finished!</string>
@@ -507,22 +507,22 @@
     <string name="migration_progress_space">Your device does not have enough space for data migration. Free minimum $%1l MB or greater to continue.</string>
     <string name="migration_notice">Looks like you have already used this application in the past. You can import old launcher installation data from miscellaneous settings.</string>
     <string name="preference_alsoft_opensl_title">Use OpenSL for audio</string>
-    <string name="preference_alsoft_opensl_summary">Switches the audio backend from Oboe to OpenSL. Try this only if you have audio playback or capture problems.</string>
+    <string name="preference_alsoft_opensl_summary">Changes the way the launcher plays sound. Try this only if sound or microphone recording is not working correctly.</string>
     <string name="preference_show_memory_warning_title">Show low-memory warning</string>
-    <string name="preference_show_memory_warning_summary">Warns you before launch when the device has less free RAM than the amount assigned to Minecraft.</string>
+    <string name="preference_show_memory_warning_summary">Shows a warning before launch when the phone does not have enough free memory for the amount assigned to Minecraft.</string>
     <string name="option_do_not_show_again">Don\'t show again</string>
     <string name="loading_screen_title">Waiting for a game window to appear…</string>
     <string name="loading_screen_booted">Ready - running on %1$s!</string>
     <string name="loading_screen_warning">If you are stuck here, the game might have crashed</string>
     <string name="preference_metadata_clear">Clear version information cache</string>
-    <string name="preference_metadata_clear_summary">Removes cached game and modloader version information. Use this if new versions do not appear in the launcher.</string>
+    <string name="preference_metadata_clear_summary">Deletes saved version information used to fill the game and mod version lists. Use this if a new version does not appear in the launcher.</string>
     <string name="preference_metadata_clear_fail">Failed to remove cache files</string>
     <string name="preference_metadata_clear_complete">Completed. Restart the launcher to apply the changes</string>
     <string name="preference_button_transparency">Button transparency</string>
-    <string name="preference_button_transparency_summary">Adjusts how transparent the on-screen control buttons appear.</string>
+    <string name="preference_button_transparency_summary">Changes how see-through the on-screen buttons are. More transparency lets you see more of the game behind them.</string>
     <string name="main_please_restart">Please restart the game from the launcher homescreen</string>
     <string name="preference_ubwc_title">Enable Adreno graphics workaround</string>
-    <string name="preference_ubwc_summary">Applies a workaround for selected Adreno GPUs. Enable it only if Freedreno or Turnip shows graphics problems.</string>
+    <string name="preference_ubwc_summary">Enables a graphics workaround for some Adreno phones using Freedreno or Turnip drivers. Leave it off unless you see visual glitches.</string>
     <string name="mjdl_submap_error_title">Launcher download data error</string>
     <string name="mjdl_submap_error_subtitle">The data required for downloading the game was not loaded yet. Please try again.</string>
     <string name="mjdl_json_error_title">Game metadata error</string>
@@ -542,12 +542,12 @@
     <string name="mjdl_download_error_subtitle_2">File verification failed. Please try again. If this is a modded version, please try reinstalling. Otherwise, if this error keeps happening, contact us on GitHub or on Discord.</string>
     <string name="bta_configuring">Configuring BTA…</string>
     <string name="pref_blocklist_disable_title">Disable the Minecraft server blocklist</string>
-    <string name="pref_blocklist_disable_description">Stops the launcher from loading its built-in list of blocked Minecraft servers.</string>
+    <string name="pref_blocklist_disable_description">Turns off the launcher built-in list of blocked Minecraft servers. Change this only if you understand why a server was blocked.</string>
     <string name="driver_default_name">Built-in driver</string>
     <string name="driver_default_extra_name">MJLauncher</string>
     <string name="driver_config_title">Installed Drivers</string>
     <string name="driver_config_pref_title">Vulkan driver</string>
-    <string name="driver_config_pref_subtitle">View, install, or select an AdrenoTools Vulkan driver.</string>
+    <string name="driver_config_pref_subtitle">Open the graphics driver manager to view, install, or choose an AdrenoTools Vulkan driver. Change this only to solve a graphics problem.</string>
     <string name="driver_config_import">Add</string>
     <string name="driver_config_delete">Remove</string>
     <string name="driver_config_use">Use</string>
@@ -569,7 +569,7 @@
 
     <!-- Clear, grouped Settings screen labels -->
     <string name="settings_home_title">Launcher settings</string>
-    <string name="settings_home_description">Choose a section below to adjust how Minecraft runs on your device.</string>
+    <string name="settings_home_description">Open a section to change how Minecraft looks, feels, and runs on this phone.</string>
     <string name="preference_category_main_game_setup">Game setup</string>
     <string name="preference_category_main_advanced">Advanced</string>
     <string name="preference_category_main_app">App preferences</string>
