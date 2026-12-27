@@ -8,6 +8,9 @@
     <color name="background_app">#0B1220</color>
     <color name="settings_card_surface">#192C43</color>
     <color name="settings_card_outline">#496987</color>
+    <color name="settings_icon_surface">#24415E</color>
+    <color name="settings_icon_outline">#5A83A5</color>
+    <color name="settings_icon_tint">#D9F0FF</color>
     <color name="divider">@color/background_overlay</color>
     <color name="background_overlay">#26415C</color>
     <color name="background_status_bar">#0B1220</color>
