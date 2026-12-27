@@ -115,6 +115,21 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         mVisibilityUpdater = this::updateVisibility;
         addPreferencesFromResource(R.xml.pref_main);
         setupNotificationRequestPreference();
+        setupNavigationIndicators();
+    }
+
+    private void setupNavigationIndicators() {
+        String[] navigationPreferences = {
+                "video_screen_setting",
+                "control_screen_setting",
+                "java_screen_setting",
+                "misc_screen_setting",
+                "experimental_screen_setting"
+        };
+
+        for (String key : navigationPreferences) {
+            requirePreference(key).setWidgetLayoutResource(R.layout.preference_navigation_chevron);
+        }
     }
 
     private void updateVisibility(){
