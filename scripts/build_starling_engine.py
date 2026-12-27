@@ -227,7 +227,9 @@ def build(profile: str, output: Path) -> None:
             continue
         copy_file(Path(source), jni / name)
 
-    assets = module.assets(output / "asset-work", module.ABI)
+    asset_work = output / "asset-work"
+    asset_work.mkdir(parents=True, exist_ok=True)
+    assets = module.assets(asset_work, module.ABI)
     copy_tree(assets, output / "assets")
     copy_tree(PACKAGE / "java", output / "java")
 
