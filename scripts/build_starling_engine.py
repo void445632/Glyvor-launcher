@@ -57,7 +57,7 @@ def patch_jre_extractor() -> None:
     path = SOURCE / "crates/starling-account/src/java.rs"
     text = path.read_text(encoding="utf-8")
 
-    marker = "/// A \`.tar.xz\` into \`dir\`, through a sibling folder renamed once whole. Entries stay inside it;\\n"
+    marker = "/// A " + chr(96) + ".tar.xz" + chr(96) + " into " + chr(96) + "dir" + chr(96) + ", through a sibling folder renamed once whole. Entries stay inside it;"
     helpers = r'''
 /// A safe relative member path for a pinned runtime archive.
 fn safe_archive_path(path: &Path) -> Result<PathBuf, String> {
