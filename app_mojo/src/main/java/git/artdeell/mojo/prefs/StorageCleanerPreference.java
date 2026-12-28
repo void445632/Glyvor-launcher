@@ -1,5 +1,6 @@
 package git.artdeell.mojo.prefs;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.widget.Toast;
@@ -48,6 +49,10 @@ public final class StorageCleanerPreference extends Preference {
         super.onClick();
         Context context = getContext();
         if (!ProgressLayout.ensureNoOngoingTasks(context)) return;
+        if (isGameProcessRunning(context)) {
+            Toast.makeText(context, R.string.storage_cleaner_game_running, Toast.LENGTH_LONG).show();
+            return;
+        }
 
         setEnabled(false);
         setSummary(R.string.storage_cleaner_scanning);
@@ -83,6 +88,10 @@ public final class StorageCleanerPreference extends Preference {
 
     private void cleanInBackground(Context context, ScanResult result) {
         if (!ProgressLayout.ensureNoOngoingTasks(context)) return;
+        if (isGameProcessRunning(context)) {
+            Toast.makeText(context, R.string.storage_cleaner_game_running, Toast.LENGTH_LONG).show();
+            return;
+        }
         setEnabled(false);
         MojoApplication.sExecutorService.execute(() -> {
             int removed = 0;
@@ -91,7 +100,9 @@ public final class StorageCleanerPreference extends Preference {
 
             for (File file : result.files) {
                 try {
-                    if (!isInsideAnyRoot(file, result.roots) || !file.isFile()) continue;
+                    File canonical = file.getCanonicalFile();
+                    if (!file.getAbsoluteFile().equals(canonical.getAbsoluteFile())
+                            || !isInsideAnyRoot(file, result.roots) || !file.isFile()) continue;
                     long length = file.length();
                     if (file.delete()) {
                         removed++;
@@ -129,6 +140,25 @@ public final class StorageCleanerPreference extends Preference {
                 }
             });
         });
+    }
+
+    private static boolean isGameProcessRunning(Context context) {
+        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return false;
+        List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
+        if (processes == null) return false;
+        String packageName = context.getPackageName();
+        for (ActivityManager.RunningAppProcessInfo process : processes) {
+            String name = process.processName;
+            if ((packageName + ":game").equals(name)
+                    || (packageName + ":starling").equals(name)
+                    || (packageName + ":starling_launcher").equals(name)
+                    || (packageName + ":starling_documents").equals(name)
+                    || (packageName + ":starling_diagnostics").equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ScanResult scan(Context context) {
@@ -186,6 +216,8 @@ public final class StorageCleanerPreference extends Preference {
                     || Thread.currentThread().isInterrupted()) return;
             try {
                 File canonical = child.getCanonicalFile();
+                // Do not follow symbolic links, even when they point back inside the cache.
+                if (!child.getAbsoluteFile().equals(canonical.getAbsoluteFile())) continue;
                 if (!isChildOrSame(canonical, root)) continue;
 
                 if (child.isDirectory()) {
@@ -222,7 +254,9 @@ public final class StorageCleanerPreference extends Preference {
             for (File child : children) {
                 if (!child.isDirectory()) continue;
                 try {
-                    if (!isChildOrSame(child, root)) continue;
+                    File canonical = child.getCanonicalFile();
+                    if (!child.getAbsoluteFile().equals(canonical.getAbsoluteFile())
+                            || !isChildOrSame(canonical, root)) continue;
                     removeEmptyDirectories(root, child, depth + 1);
                 } catch (IOException | SecurityException ignored) {
                     // Leave uncertain paths untouched.
