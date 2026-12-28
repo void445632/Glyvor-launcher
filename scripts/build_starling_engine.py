@@ -51,6 +51,187 @@ def patch_rust() -> None:
     path.write_text(text, encoding="utf-8")
 
 
+
+def patch_jre_extractor() -> None:
+    """Defer JRE hard links until their targets exist; retain the original file data."""
+    path = SOURCE / "crates/starling-account/src/java.rs"
+    text = path.read_text(encoding="utf-8")
+
+    marker = "/// A \`.tar.xz\` into \`dir\`, through a sibling folder renamed once whole. Entries stay inside it;\\n"
+    helpers = r'''
+/// A safe relative member path for a pinned runtime archive.
+fn safe_archive_path(path: &Path) -> Result<PathBuf, String> {
+    let mut clean = PathBuf::new();
+    if path.is_absolute() {
+        return Err(format!("The Java runtime's archive names {}", path.display()));
+    }
+    for component in path.components() {
+        match component {
+            Component::Normal(part) => clean.push(part),
+            Component::CurDir => {}
+            _ => return Err(format!("The Java runtime's archive names {}", path.display())),
+        }
+    }
+    if clean.as_os_str().is_empty() {
+        return Err("The Java runtime's archive contains an empty path".into());
+    }
+    Ok(clean)
+}
+
+/// Report the underlying OS error as well as tar-rs' generic unpack context.
+fn error_chain(error: &dyn std::error::Error) -> String {
+    let mut messages = vec![error.to_string()];
+    let mut source = error.source();
+    while let Some(cause) = source {
+        messages.push(cause.to_string());
+        source = cause.source();
+    }
+    messages.join(": ")
+}
+
+/// Publish hard links only after their targets have been unpacked. Some Android file
+/// systems do not support hard links; for regular files, an independent copy is equivalent
+/// for the runtime and preserves the archive contents.
+fn unpack_hard_links(staging: &Path, links: Vec<(PathBuf, PathBuf)>) -> Result<(), String> {
+    let root = fs::canonicalize(staging).map_err(|e| format!("{}: {e}", staging.display()))?;
+    let mut pending = links;
+    while !pending.is_empty() {
+        let mut next = Vec::new();
+        let mut completed = 0usize;
+        for (member, target) in pending {
+            let destination = staging.join(safe_archive_path(&member)?);
+            let source = staging.join(safe_archive_path(&target)?);
+            let source_metadata = match fs::symlink_metadata(&source) {
+                Ok(metadata) => metadata,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    next.push((member, target));
+                    continue;
+                }
+                Err(error) => {
+                    return Err(format!("{}: {}", source.display(), error_chain(&error)));
+                }
+            };
+            let canonical_source = fs::canonicalize(&source)
+                .map_err(|e| format!("{}: {e}", source.display()))?;
+            if !canonical_source.starts_with(&root) {
+                return Err(format!(
+                    "The Java runtime's hard link escapes its extraction folder: {}",
+                    member.display()
+                ));
+            }
+            let parent = destination
+                .parent()
+                .ok_or("The Java runtime's hard link has no parent folder")?;
+            fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+            let canonical_parent =
+                fs::canonicalize(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+            if !canonical_parent.starts_with(&root) {
+                return Err(format!(
+                    "The Java runtime's hard link escapes its extraction folder: {}",
+                    member.display()
+                ));
+            }
+            match fs::symlink_metadata(&destination) {
+                Ok(_) => fs::remove_file(&destination)
+                    .map_err(|e| format!("{}: {e}", destination.display()))?,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return Err(format!(
+                        "{}: {}",
+                        destination.display(),
+                        error_chain(&error)
+                    ));
+                }
+            }
+            match fs::hard_link(&source, &destination) {
+                Ok(()) => {}
+                Err(link_error)
+                    if source_metadata.is_file() && !source_metadata.file_type().is_symlink() =>
+                {
+                    fs::copy(&canonical_source, &destination).map_err(|copy_error| {
+                        format!(
+                            "{}: hard link failed ({link_error}); copy fallback failed ({copy_error})",
+                            destination.display()
+                        )
+                    })?;
+                }
+                Err(error) => {
+                    return Err(format!(
+                        "{}: hard link from {} failed: {}",
+                        destination.display(),
+                        source.display(),
+                        error_chain(&error)
+                    ));
+                }
+            }
+            completed += 1;
+        }
+        if !next.is_empty() && completed == 0 {
+            let (member, target) = &next[0];
+            return Err(format!(
+                "The Java runtime has an unresolved hard link: {} -> {}",
+                member.display(),
+                target.display()
+            ));
+        }
+        pending = next;
+    }
+    Ok(())
+}
+'''
+    if text.count(marker) != 1:
+        raise RuntimeError("JRE extractor: expected one unpack() documentation marker")
+    text = text.replace(marker, helpers + "\n" + marker, 1)
+
+    old_loop = r'''        for entry in entries.entries().map_err(|e| e.to_string())? {
+            let mut entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path().map_err(|e| e.to_string())?.into_owned();
+            if path
+                .components()
+                .any(|c| !matches!(c, Component::Normal(_) | Component::CurDir))
+            {
+                return Err(format!(
+                    "The Java runtime's archive names {}",
+                    path.display()
+                ));
+            }
+            if entry.header().entry_type().is_symlink() && !cfg!(unix) {
+                continue;
+            }
+            entry
+                .unpack_in(&staging)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+        }'''
+    new_loop = r'''        let mut hard_links = Vec::new();
+        for entry in entries.entries().map_err(|e| e.to_string())? {
+            let mut entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path().map_err(|e| e.to_string())?.into_owned();
+            safe_archive_path(&path)?;
+            if entry.header().entry_type().is_symlink() && !cfg!(unix) {
+                continue;
+            }
+            if entry.header().entry_type().is_hard_link() {
+                let target = entry
+                    .link_name()
+                    .map_err(|e| format!("{}: {}", path.display(), error_chain(&e)))?
+                    .ok_or_else(|| {
+                        format!("{}: hard link has no target", path.display())
+                    })?
+                    .into_owned();
+                safe_archive_path(&target)?;
+                hard_links.push((path, target));
+                continue;
+            }
+            entry.unpack_in(&staging).map_err(|e| {
+                format!("{}: {}", path.display(), error_chain(&e))
+            })?;
+        }
+        unpack_hard_links(&staging, hard_links)?;'''
+    if text.count(old_loop) != 1:
+        raise RuntimeError(f"JRE extractor: expected one extraction loop, found {text.count(old_loop)}")
+    text = text.replace(old_loop, new_loop, 1)
+    path.write_text(text, encoding="utf-8")
+
 def patch_java() -> None:
     (JAVA / "AmberHome.java").write_text(
         """package io.github.juanluci.starling;
@@ -180,6 +361,7 @@ def build(profile: str, output: Path) -> None:
         raise RuntimeError("Starling source does not match the pinned 0.9.3 layout")
 
     patch_rust()
+    patch_jre_extractor()
     patch_java()
 
     spec = importlib.util.spec_from_file_location("glyvor_starling_build", module_path)
