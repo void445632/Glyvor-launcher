@@ -207,6 +207,13 @@ fn unpack_hard_links(staging: &Path, links: Vec<(PathBuf, PathBuf)>) -> Result<(
         for entry in entries.entries().map_err(|e| e.to_string())? {
             let mut entry = entry.map_err(|e| e.to_string())?;
             let path = entry.path().map_err(|e| e.to_string())?.into_owned();
+            // Tarballs may include an explicit root directory (./). It maps to
+            // the staging directory itself and must not be treated as an empty file path.
+            if entry.header().entry_type().is_dir()
+                && path == Path::new(".")
+            {
+                continue;
+            }
             safe_archive_path(&path)?;
             if entry.header().entry_type().is_symlink() && !cfg!(unix) {
                 continue;
