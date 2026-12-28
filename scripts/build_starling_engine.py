@@ -53,7 +53,7 @@ def patch_rust() -> None:
 
 
 def patch_jre_extractor() -> None:
-    """Defer JRE hard links until their targets exist; retain the original file data."""
+    """Extract JRE links safely on Android shared storage."""
     path = SOURCE / "crates/starling-account/src/java.rs"
     text = path.read_text(encoding="utf-8")
 
@@ -178,6 +178,166 @@ fn unpack_hard_links(staging: &Path, links: Vec<(PathBuf, PathBuf)>) -> Result<(
     }
     Ok(())
 }
+
+/// Resolve a relative symbolic-link target from the member's parent, without allowing
+/// the result to leave the runtime folder.
+fn resolve_symlink_target(member: &Path, target: &Path) -> Result<PathBuf, String> {
+    if target.is_absolute() || target.as_os_str().is_empty() {
+        return Err(format!(
+            "The Java runtime has an invalid symbolic link: {} -> {}",
+            member.display(),
+            target.display()
+        ));
+    }
+    let mut clean = PathBuf::new();
+    let combined = member.parent().unwrap_or(Path::new("")).join(target);
+    for component in combined.components() {
+        match component {
+            Component::Normal(part) => clean.push(part),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !clean.pop() {
+                    return Err(format!(
+                        "The Java runtime's symbolic link escapes its extraction folder: {} -> {}",
+                        member.display(),
+                        target.display()
+                    ));
+                }
+            }
+            _ => {
+                return Err(format!(
+                    "The Java runtime has an invalid symbolic link: {} -> {}",
+                    member.display(),
+                    target.display()
+                ));
+            }
+        }
+    }
+    if clean.as_os_str().is_empty() {
+        return Err(format!(
+            "The Java runtime has an empty symbolic-link target: {}",
+            member.display()
+        ));
+    }
+    Ok(clean)
+}
+
+/// Copy a directory target when materialising a symbolic link on shared Android storage.
+fn copy_link_directory(source: &Path, destination: &Path) -> Result<(), String> {
+    if destination.starts_with(source) {
+        return Err(format!(
+            "The Java runtime has a recursive directory symbolic link: {}",
+            destination.display()
+        ));
+    }
+    fs::create_dir_all(destination).map_err(|e| format!("{}: {e}", destination.display()))?;
+    for item in fs::read_dir(source).map_err(|e| format!("{}: {e}", source.display()))? {
+        let item = item.map_err(|e| e.to_string())?;
+        let source_item = item.path();
+        let destination_item = destination.join(item.file_name());
+        let metadata = fs::symlink_metadata(&source_item)
+            .map_err(|e| format!("{}: {e}", source_item.display()))?;
+        if metadata.is_dir() && !metadata.file_type().is_symlink() {
+            copy_link_directory(&source_item, &destination_item)?;
+        } else if metadata.is_file() {
+            fs::copy(&source_item, &destination_item)
+                .map_err(|e| format!("{}: {e}", destination_item.display()))?;
+        } else {
+            return Err(format!(
+                "The Java runtime's symbolic link contains an unsupported entry: {}",
+                source_item.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Materialise symbolic links as ordinary copies. Android shared storage rejects symlink()
+/// with EPERM, while these JDK links are aliases for runtime and licence files.
+fn unpack_symbolic_links(
+    staging: &Path,
+    links: Vec<(PathBuf, PathBuf)>,
+) -> Result<(), String> {
+    let root = fs::canonicalize(staging).map_err(|e| format!("{}: {e}", staging.display()))?;
+    let mut pending = links;
+    while !pending.is_empty() {
+        let mut next = Vec::new();
+        let mut completed = 0usize;
+        for (member, target) in pending {
+            let destination = staging.join(safe_archive_path(&member)?);
+            let source = staging.join(safe_archive_path(&target)?);
+            let source_metadata = match fs::symlink_metadata(&source) {
+                Ok(metadata) => metadata,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    next.push((member, target));
+                    continue;
+                }
+                Err(error) => {
+                    return Err(format!("{}: {}", source.display(), error_chain(&error)));
+                }
+            };
+            let canonical_source = fs::canonicalize(&source)
+                .map_err(|e| format!("{}: {e}", source.display()))?;
+            if !canonical_source.starts_with(&root) {
+                return Err(format!(
+                    "The Java runtime's symbolic link escapes its extraction folder: {}",
+                    member.display()
+                ));
+            }
+            let parent = destination
+                .parent()
+                .ok_or("The Java runtime's symbolic link has no parent folder")?;
+            fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+            let canonical_parent =
+                fs::canonicalize(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+            if !canonical_parent.starts_with(&root) {
+                return Err(format!(
+                    "The Java runtime's symbolic link escapes its extraction folder: {}",
+                    member.display()
+                ));
+            }
+            match fs::symlink_metadata(&destination) {
+                Ok(_) => {
+                    return Err(format!(
+                        "The Java runtime's symbolic link conflicts with an extracted entry: {}",
+                        member.display()
+                    ));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return Err(format!(
+                        "{}: {}",
+                        destination.display(),
+                        error_chain(&error)
+                    ));
+                }
+            }
+            if source_metadata.is_file() {
+                fs::copy(&canonical_source, &destination)
+                    .map_err(|e| format!("{}: {e}", destination.display()))?;
+            } else if source_metadata.is_dir() {
+                copy_link_directory(&canonical_source, &destination)?;
+            } else {
+                return Err(format!(
+                    "The Java runtime's symbolic link target is not a file or folder: {}",
+                    source.display()
+                ));
+            }
+            completed += 1;
+        }
+        if !next.is_empty() && completed == 0 {
+            let (member, target) = &next[0];
+            return Err(format!(
+                "The Java runtime has an unresolved symbolic link: {} -> {}",
+                member.display(),
+                target.display()
+            ));
+        }
+        pending = next;
+    }
+    Ok(())
+}
+
 '''
     helpers = helpers.replace("fs::", "std::fs::")
     if text.count(marker) != 1:
@@ -204,6 +364,7 @@ fn unpack_hard_links(staging: &Path, links: Vec<(PathBuf, PathBuf)>) -> Result<(
                 .map_err(|e| format!("{}: {e}", path.display()))?;
         }'''
     new_loop = r'''        let mut hard_links = Vec::new();
+        let mut symbolic_links = Vec::new();
         for entry in entries.entries().map_err(|e| e.to_string())? {
             let mut entry = entry.map_err(|e| e.to_string())?;
             let path = entry.path().map_err(|e| e.to_string())?.into_owned();
@@ -214,8 +375,15 @@ fn unpack_hard_links(staging: &Path, links: Vec<(PathBuf, PathBuf)>) -> Result<(
             {
                 continue;
             }
-            safe_archive_path(&path)?;
-            if entry.header().entry_type().is_symlink() && !cfg!(unix) {
+            let member = safe_archive_path(&path)?;
+            if entry.header().entry_type().is_symlink() {
+                let link_target = entry
+                    .link_name()
+                    .map_err(|e| format!("{}: {}", path.display(), error_chain(&e)))?
+                    .ok_or_else(|| format!("{}: symbolic link has no target", path.display()))?
+                    .into_owned();
+                let target = resolve_symlink_target(&member, &link_target)?;
+                symbolic_links.push((member, target));
                 continue;
             }
             if entry.header().entry_type().is_hard_link() {
@@ -227,17 +395,31 @@ fn unpack_hard_links(staging: &Path, links: Vec<(PathBuf, PathBuf)>) -> Result<(
                     })?
                     .into_owned();
                 safe_archive_path(&target)?;
-                hard_links.push((path, target));
+                hard_links.push((member, target));
                 continue;
             }
             entry.unpack_in(&staging).map_err(|e| {
                 format!("{}: {}", path.display(), error_chain(&e))
             })?;
         }
-        unpack_hard_links(&staging, hard_links)?;'''
+        unpack_hard_links(&staging, hard_links)?;
+        unpack_symbolic_links(&staging, symbolic_links)?;
     if text.count(old_loop) != 1:
         raise RuntimeError(f"JRE extractor: expected one extraction loop, found {text.count(old_loop)}")
     text = text.replace(old_loop, new_loop, 1)
+
+    text = once(
+        text,
+        "        if cfg!(unix) {\n            assert_eq!(\n                std::fs::read(jre.join(\"legal/jdk.net/LICENSE\")).unwrap(),\n                b\"GPL\"\n            );\n        }",
+        "        let alias = jre.join(\"legal/jdk.net/LICENSE\");\n        let alias_metadata = std::fs::symlink_metadata(&alias).unwrap();\n        assert!(alias_metadata.is_file());\n        assert!(!alias_metadata.file_type().is_symlink());\n        assert_eq!(std::fs::read(alias).unwrap(), b\"GPL\");",
+        "JRE symbolic-link materialisation test",
+    )
+    text = once(
+        text,
+        "/// links are made where the system has them (they are only the licence files' copies).",
+        "/// symbolic links are copied as ordinary entries for Android shared-storage compatibility.",
+        "JRE Android shared-storage documentation",
+    )
     path.write_text(text, encoding="utf-8")
 
 def patch_java() -> None:
