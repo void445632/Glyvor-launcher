@@ -41,6 +41,11 @@
         <git.artdeell.mojo.prefs.ClearPartfileCachePreference
             android:title="@string/pref_clean_partfiles_title" />
 
+        <git.artdeell.mojo.prefs.StorageCleanerPreference
+            android:key="storage_cleaner"
+            android:title="@string/storage_cleaner_title"
+            android:icon="@drawable/ic_px_trash" />
+
         <Preference
             android:key="clearMetadataCache"
             android:title="@string/preference_metadata_clear"
