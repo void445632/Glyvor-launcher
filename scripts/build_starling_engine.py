@@ -430,19 +430,69 @@ def patch_java() -> None:
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 final class AmberHome {
     private static final String PREFS = "starling_engine";
     private static final String DATA_PATH = "instance_data_path";
     private AmberHome() {}
 
-    static File dir(Context context) {
+    private static String instancePath(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String path = prefs.getString(DATA_PATH, null);
-        File folder = path == null || path.trim().isEmpty()
-                ? new File(context.getFilesDir(), "starling") : new File(path);
-        if (!folder.isDirectory() && !folder.mkdirs()) {
+        return path == null || path.trim().isEmpty() ? null : path.trim();
+    }
+
+    static boolean hasInstancePath(Context context) {
+        return instancePath(context) != null;
+    }
+
+    /** The game-visible folder; may be an instance folder on shared storage. */
+    static File dir(Context context) {
+        String path = instancePath(context);
+        File folder = path == null ? privateDir(context) : new File(path);
+        if (!folder.isDirectory() && !folder.mkdirs() && !folder.isDirectory()) {
             android.util.Log.e("starling", "Cannot create instance folder: " + folder);
+        }
+        return folder;
+    }
+
+    /**
+     * Executable/runtime data must live in the app-private data partition, never in
+     * /storage/emulated/0: Android mounts shared storage noexec and dlopen of libjli.so fails.
+     * Keep a separate internal directory per launcher instance so instances do not collide.
+     */
+    static File privateDir(Context context) {
+        String identity = instancePath(context);
+        if (identity == null) {
+            identity = "default";
+        } else {
+            try {
+                identity = new File(identity).getCanonicalPath();
+            } catch (java.io.IOException e) {
+                identity = new File(identity).getAbsolutePath();
+            }
+        }
+        final String key;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(identity.getBytes(StandardCharsets.UTF_8));
+            final char[] digits = "0123456789abcdef".toCharArray();
+            char[] encoded = new char[digest.length * 2];
+            for (int i = 0; i < digest.length; i++) {
+                int value = digest[i] & 0xff;
+                encoded[i * 2] = digits[value >>> 4];
+                encoded[i * 2 + 1] = digits[value & 0x0f];
+            }
+            key = new String(encoded);
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("Cannot identify this Starling instance", e);
+        }
+        File root = new File(context.getFilesDir(), "glyvor/starling-instances");
+        File folder = new File(root, key);
+        if (!folder.isDirectory() && !folder.mkdirs() && !folder.isDirectory()) {
+            throw new IllegalStateException("Cannot create app-private Starling folder: " + folder);
         }
         return folder;
     }
@@ -463,19 +513,19 @@ final class AmberHome {
         path.write_text(text, encoding="utf-8")
 
     replacements = {
-        "NativeMods.java": [("context.getFilesDir()", "AmberHome.dir(context)")],
-        "UpdateProvider.java": [("getContext().getFilesDir()", "AmberHome.dir(getContext())")],
+        "NativeMods.java": [("context.getFilesDir()", "AmberHome.privateDir(context)")],
+        "UpdateProvider.java": [("getContext().getFilesDir()", "AmberHome.privateDir(getContext())")],
         "GameFolderProvider.java": [("context.getFilesDir()", "AmberHome.dir(context)")],
-        "SunriseImport.java": [("activity.getFilesDir()", "AmberHome.dir(activity)")],
-        "StartupRecovery.java": [("context.getFilesDir()", "AmberHome.dir(context)")],
+        "SunriseImport.java": [("activity.getFilesDir()", "AmberHome.privateDir(activity)")],
+        "StartupRecovery.java": [("context.getFilesDir()", "AmberHome.privateDir(context)")],
         "LauncherActivity.java": [
-            ("context.getFilesDir()", "AmberHome.dir(context)"),
-            ("activity.getFilesDir()", "AmberHome.dir(activity)"),
+            ("context.getFilesDir()", "AmberHome.privateDir(context)"),
+            ("activity.getFilesDir()", "AmberHome.privateDir(activity)"),
         ],
         "DiagnosticsActivity.java": [
-            ("new File(getFilesDir(),", "new File(AmberHome.dir(this),"),
+            ("new File(getFilesDir(),", "new File(AmberHome.privateDir(this),"),
             ("GameFolder.choose(getFilesDir(),", "GameFolder.choose(AmberHome.dir(this),"),
-            ("getFilesDir().getAbsolutePath()", "AmberHome.dir(this).getAbsolutePath()"),
+            ("getFilesDir().getAbsolutePath()", "AmberHome.privateDir(this).getAbsolutePath()"),
         ],
         "StarlingActivity.java": [
             ("GameFolder.choose(getFilesDir(),", "GameFolder.choose(AmberHome.dir(this),"),
@@ -506,7 +556,7 @@ final class AmberHome {
         """        try {
             Os.setenv("RUST_MIN_STACK",
                     android.os.Process.is64Bit() ? "16777216" : "8388608", false);
-            Os.setenv("GLYVOR_STARLING_PRIVATE", AmberHome.dir(this).getAbsolutePath(), true);
+            Os.setenv("GLYVOR_STARLING_PRIVATE", AmberHome.privateDir(this).getAbsolutePath(), true);
         } catch (ErrnoException e) {
             android.util.Log.e("starling", "Cannot set Rust instance folder", e);
         }
@@ -516,8 +566,8 @@ final class AmberHome {
     start = text.index("    static String sharedFolder(Context context) {")
     end = text.index("\n    }", start) + len("\n    }")
     text = text[:start] + """    static String sharedFolder(Context context) {
-        // Glyvor keeps every Rust instance inside its own private data directory.
-        return null;
+        // Keep the launcher's instance folder for game data; executable files stay private.
+        return AmberHome.hasInstancePath(context) ? AmberHome.dir(context).getAbsolutePath() : null;
     }""" + text[end:]
     text = once(
         text,
