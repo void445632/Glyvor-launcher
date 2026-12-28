@@ -404,6 +404,7 @@ fn unpack_symbolic_links(
         }
         unpack_hard_links(&staging, hard_links)?;
         unpack_symbolic_links(&staging, symbolic_links)?;
+'''
     if text.count(old_loop) != 1:
         raise RuntimeError(f"JRE extractor: expected one extraction loop, found {text.count(old_loop)}")
     text = text.replace(old_loop, new_loop, 1)
