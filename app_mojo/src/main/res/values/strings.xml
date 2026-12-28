@@ -589,4 +589,14 @@
     <string name="preference_category_storage">Storage &amp; maintenance</string>
     <string name="preference_category_tools">Tools &amp; permissions</string>
 
+
+    <string name="storage_cleaner_title">Scan temporary files</string>
+    <string name="storage_cleaner_summary">Finds removable launcher cache files. Minecraft worlds, mods, libraries, assets, and Java runtimes are not scanned.</string>
+    <string name="storage_cleaner_scanning">Scanning safe cache folders…</string>
+    <string name="storage_cleaner_none">No removable cache files were found.</string>
+    <string name="storage_cleaner_confirm">Found %1$d files using %2$s. Only temporary app cache folders were scanned. Minecraft data and Java runtimes will not be touched. Remove these files?</string>
+    <string name="storage_cleaner_action">Clean now</string>
+    <string name="storage_cleaner_complete">Removed %1$d files and freed %2$s.</string>
+    <string name="storage_cleaner_partial">Removed %1$d files (%2$d could not be removed). Freed %3$s.</string>
+
 </resources>
