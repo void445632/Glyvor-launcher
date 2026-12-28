@@ -179,6 +179,7 @@ fn unpack_hard_links(staging: &Path, links: Vec<(PathBuf, PathBuf)>) -> Result<(
     Ok(())
 }
 '''
+    helpers = helpers.replace("fs::", "std::fs::")
     if text.count(marker) != 1:
         raise RuntimeError("JRE extractor: expected one unpack() documentation marker")
     text = text.replace(marker, helpers + "\n" + marker, 1)
