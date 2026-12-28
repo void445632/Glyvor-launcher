@@ -23,32 +23,12 @@ def once(text: str, old: str, new: str, where: str) -> str:
 
 
 def patch_rust() -> None:
-    path = SOURCE / "crates/sunrise-client/src/android.rs"
-    text = path.read_text(encoding="utf-8")
-    text = once(
-        text,
-        """        let private = APP
-            .get()
-            .and_then(AndroidApp::internal_data_path)
-            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
-        """        let private = std::env::var_os("GLYVOR_STARLING_PRIVATE")
-            .map(PathBuf::from)
-            .or_else(|| APP.get().and_then(AndroidApp::internal_data_path).map(|dir| dir.join("starling")))
-            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
-        "Rust first-frame private directory",
-    )
-    text = once(
-        text,
-        """    let private: PathBuf = app
-        .internal_data_path()
-        .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
-        """    let private: PathBuf = std::env::var_os("GLYVOR_STARLING_PRIVATE")
-        .map(PathBuf::from)
-        .or_else(|| app.internal_data_path().map(|dir| dir.join("starling")))
-        .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
-        "Rust private directory",
-    )
-    path.write_text(text, encoding="utf-8")
+    """Keep Starling's established app-private data root unchanged.
+
+    This directory contains resources, caches, logs and launcher state. Only the
+    executable Java runtime is redirected by the Android Java-side runtime path.
+    """
+    return
 
 
 
