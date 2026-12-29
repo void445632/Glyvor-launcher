@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.authenticator.AuthType;
+import git.artdeell.mojo.authenticator.BackgroundLogin;
+import git.artdeell.mojo.authenticator.listener.LoginListener;
 import git.artdeell.mojo.authenticator.accounts.Account;
 import git.artdeell.mojo.authenticator.accounts.Accounts;
 import git.artdeell.mojo.extra.ExtraConstants;
@@ -28,6 +30,7 @@ import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.Tools;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Launches Starling's native engine inside the Glyvor application. */
 public final class RustEngineLauncher {
@@ -89,12 +92,17 @@ public final class RustEngineLauncher {
             }
 
             if (!account.isLocal()) {
-                if (account.authType == null || account.authType == AuthType.LOCAL ||
-                        account.accessToken == null || account.accessToken.isEmpty() ||
-                        account.expiresAt <= System.currentTimeMillis() + 30_000L) {
+                if (account.authType == null || !account.authType.requiresLogin()
+                        || account.refreshToken == null || account.refreshToken.trim().isEmpty()
+                        || "0".equals(account.refreshToken)) {
                     Toast.makeText(activity,
-                            "Akun kedaluwarsa. Pilih ulang akun agar sesi diperbarui.",
+                            "Sesi akun perlu diperbarui. Silakan masuk kembali ke akun ini.",
                             Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (account.accessToken == null || account.accessToken.isEmpty()
+                        || account.expiresAt <= System.currentTimeMillis() + 30_000L) {
+                    refreshAccountThenLaunch(activity, account);
                     return;
                 }
                 if (account.profileId == null ||
@@ -106,6 +114,55 @@ public final class RustEngineLauncher {
             startAfterJavaDownload(activity);
         } catch (Exception error) {
             Tools.showError(activity, error);
+        }
+    }
+
+    private static void refreshAccountThenLaunch(Activity activity, Account account) {
+        if (!LAUNCHING.compareAndSet(false, true)) {
+            Toast.makeText(activity, "Account refresh is already running.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        AtomicInteger maximum = new AtomicInteger(1);
+        ProgressLayout.setProgress(ProgressLayout.AUTHENTICATE, 0, "Refreshing Minecraft account session…");
+        try {
+            BackgroundLogin login = account.authType.createAuth();
+            login.refreshAccount(new LoginListener() {
+                @Override
+                public void onLoginDone(Account updated) {
+                    ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
+                    LAUNCHING.set(false);
+                    if (activity.isFinishing()) return;
+                    if (updated == null || updated.isLocal()) {
+                        Toast.makeText(activity, "The account session could not be refreshed.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    startAfterJavaDownload(activity);
+                }
+
+                @Override
+                public void onLoginError(Throwable error) {
+                    ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
+                    LAUNCHING.set(false);
+                    if (!activity.isFinishing()) Tools.showError(activity, error);
+                }
+
+                @Override
+                public void onLoginProgress(int step) {
+                    int total = Math.max(1, maximum.get());
+                    int percent = Math.max(0, Math.min(100, step * 100 / total));
+                    ProgressLayout.setProgress(ProgressLayout.AUTHENTICATE, percent,
+                            "Refreshing Minecraft account session…");
+                }
+
+                @Override
+                public void setMaxLoginProgress(int max) {
+                    maximum.set(Math.max(1, max));
+                }
+            }, account);
+        } catch (Exception error) {
+            ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
+            LAUNCHING.set(false);
+            if (!activity.isFinishing()) Tools.showError(activity, error);
         }
     }
 

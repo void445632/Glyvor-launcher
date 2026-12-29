@@ -112,14 +112,13 @@ public final class StarlingFilesDownloader {
             publish(false);
         }
 
-        void fileComplete(long size) {
+        void fileComplete() {
             completedFiles.incrementAndGet();
-            long received = transferredBytes.get();
-            long target = Math.max(0L, size);
-            if (target > 0L) {
-                // Progress counts actual network bytes, so a server that omits Content-Length
-                // cannot make the displayed total go backwards.
-            }
+            publish(true);
+        }
+
+        void rollbackTransfer(long count) {
+            if (count > 0L) transferredBytes.addAndGet(-count);
             publish(true);
         }
 
@@ -300,7 +299,6 @@ public final class StarlingFilesDownloader {
             for (Item item : items) {
                 futures.add(completion.submit(() -> {
                     downloadWithRetry(item, reporter);
-                    reporter.fileComplete(item.size);
                     return null;
                 }));
             }
@@ -338,10 +336,13 @@ public final class StarlingFilesDownloader {
             if (Thread.currentThread().isInterrupted()) {
                 throw new IOException("The game download was interrupted.");
             }
+            AtomicLong attemptBytes = new AtomicLong();
             try {
-                downloadOnce(item, reporter);
+                downloadOnce(item, reporter, attemptBytes);
+                if (reporter != null) reporter.fileComplete();
                 return;
             } catch (IOException e) {
+                if (reporter != null) reporter.rollbackTransfer(attemptBytes.get());
                 last = e;
                 File part = partFile(item.destination);
                 if (part.exists()) part.delete();
@@ -358,7 +359,7 @@ public final class StarlingFilesDownloader {
         throw last == null ? new IOException("The game download failed.") : last;
     }
 
-    private static void downloadOnce(Item item, Reporter reporter) throws IOException {
+    private static void downloadOnce(Item item, Reporter reporter, AtomicLong attemptBytes) throws IOException {
         File destination = item.destination;
         File parent = destination.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
@@ -394,6 +395,7 @@ public final class StarlingFilesDownloader {
                     output.write(buffer, 0, count);
                     digest.update(buffer, 0, count);
                     written += count;
+                    attemptBytes.addAndGet(count);
                     if (reporter != null) reporter.transferred(count);
                 }
                 output.flush();
