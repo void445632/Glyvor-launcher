@@ -51,6 +51,15 @@ public final class StarlingFilesDownloader {
         void onProgress(int percent, int completedFiles, int totalFiles, long doneBytes, long totalBytes);
     }
 
+    private static final class HttpStatusException extends IOException {
+        final boolean retryable;
+
+        HttpStatusException(int code) {
+            super("The game server returned HTTP " + code + ".");
+            retryable = code >= 500 || code == 403 || code == 408 || code == 429;
+        }
+    }
+
     private static final class Item {
         final String url;
         final File destination;
@@ -346,6 +355,9 @@ public final class StarlingFilesDownloader {
                 last = e;
                 File part = partFile(item.destination);
                 if (part.exists()) part.delete();
+                if (e instanceof HttpStatusException && !((HttpStatusException) e).retryable) {
+                    throw e;
+                }
                 if (attempt + 1 >= RETRIES) break;
                 try {
                     Thread.sleep(delay);
@@ -373,6 +385,7 @@ public final class StarlingFilesDownloader {
         HttpURLConnection connection = null;
         MessageDigest digest = sha1Digest();
         long written = 0L;
+        boolean completed = false;
         try {
             connection = (HttpURLConnection) new URL(item.url).openConnection();
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -382,7 +395,7 @@ public final class StarlingFilesDownloader {
             connection.connect();
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) {
-                throw new IOException("The game server returned HTTP " + code + ".");
+                throw new HttpStatusException(code);
             }
             try (InputStream input = new BufferedInputStream(connection.getInputStream());
                  FileOutputStream output = new FileOutputStream(part)) {
@@ -413,8 +426,11 @@ public final class StarlingFilesDownloader {
             if (!part.renameTo(destination)) {
                 throw new IOException("Cannot activate downloaded game file: " + destination);
             }
+            completed = true;
         } finally {
-            if (connection != null) connection.disconnect();
+            // A fully consumed response returns its keep-alive connection to Android's HTTP
+            // pool. Disconnect only failed transfers so thousands of small assets can reuse TLS.
+            if (connection != null && !completed) connection.disconnect();
         }
     }
 
