@@ -83,14 +83,7 @@ public final class RustEngineLauncher {
                 return;
             }
 
-            final String provider;
-            final String profileUuid;
-            final String accessToken;
-            if (account.isLocal()) {
-                provider = "local";
-                profileUuid = "";
-                accessToken = "";
-            } else {
+            if (!account.isLocal()) {
                 if (account.authType == null || account.authType == AuthType.LOCAL ||
                         account.accessToken == null || account.accessToken.isEmpty() ||
                         account.expiresAt <= System.currentTimeMillis() + 30_000L) {
@@ -99,21 +92,13 @@ public final class RustEngineLauncher {
                             Toast.LENGTH_LONG).show();
                     return;
                 }
-                provider = account.authType == AuthType.ELY_BY ? "elyby" : "microsoft";
                 if (account.profileId == null ||
                         !account.profileId.replace("-", "").matches("(?i)[0-9a-f]{32}")) {
                     throw new java.io.IOException("Akun memiliki UUID profil yang tidak valid.");
                 }
-                profileUuid = account.profileId;
-                accessToken = account.accessToken;
             }
 
             Intent intent = new Intent(activity, io.github.juanluci.starling.GameActivity.class);
-            intent.putExtra("glyvor.account.provider", provider);
-            intent.putExtra("glyvor.account.name", account.username);
-            intent.putExtra("glyvor.account.uuid", profileUuid);
-            intent.putExtra("glyvor.account.token", accessToken);
-            intent.putExtra("glyvor.account.xuid", account.xuid);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(intent);
         } catch (Exception error) {
