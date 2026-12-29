@@ -663,6 +663,9 @@ def build(profile: str, output: Path) -> None:
     licenses.mkdir(parents=True, exist_ok=True)
     for name in ("LICENSE", "LICENSING.md", "THIRD_PARTY_NOTICES.md"):
         copy_file(SOURCE / name, licenses / name)
+    glyvor_licenses = output / "assets" / "licenses" / "glyvor"
+    glyvor_licenses.mkdir(parents=True, exist_ok=True)
+    copy_file(ROOT / "LICENSE", glyvor_licenses / "LICENSE")
     imports = SOURCE / "LICENSES" / "IMPORTS"
     if imports.is_dir():
         copy_tree(imports, licenses / "IMPORTS")

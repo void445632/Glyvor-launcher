@@ -6,7 +6,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.text.method.LinkMovementMethod;
+import android.text.util.Linkify;
 import android.widget.Toast;
+import android.widget.TextView;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -162,17 +165,23 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
 
     private void setupCreditsPreference() {
         requirePreference("credits").setOnPreferenceClickListener(preference -> {
-            new AlertDialog.Builder(requireContext())
+            AlertDialog dialog = new AlertDialog.Builder(requireContext())
                     .setTitle(R.string.preference_credits_title)
                     .setMessage(R.string.preference_credits_message)
                     .setPositiveButton(R.string.preference_credits_sunrise_link,
-                            (dialog, which) -> openCreditUrl(
+                            (dialogInterface, which) -> openCreditUrl(
                                     "https://github.com/sunrise-org/sunrise"))
                     .setNeutralButton(R.string.preference_credits_engine_license,
-                            (dialog, which) -> openCreditUrl(
+                            (dialogInterface, which) -> openCreditUrl(
                                     "https://github.com/starling-client/starling/blob/e8f7d1528fd3384287110e52b62f770e0bae0df6/LICENSE"))
                     .setNegativeButton(android.R.string.ok, null)
-                    .show();
+                    .create();
+            dialog.show();
+            TextView message = dialog.findViewById(android.R.id.message);
+            if (message != null) {
+                Linkify.addLinks(message, Linkify.WEB_URLS);
+                message.setMovementMethod(LinkMovementMethod.getInstance());
+            }
             return true;
         });
     }
