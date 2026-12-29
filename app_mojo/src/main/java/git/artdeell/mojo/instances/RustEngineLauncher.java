@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -17,6 +18,11 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.authenticator.AuthType;
+import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.mojo.authenticator.accounts.Accounts;
+import git.artdeell.mojo.extra.ExtraConstants;
+import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.Tools;
 
 /** Launches Starling's native engine inside the Glyvor application. */
@@ -70,7 +76,44 @@ public final class RustEngineLauncher {
                 throw new java.io.IOException("Cannot activate " + config.getAbsolutePath());
             }
 
+            Account account = Accounts.getCurrent();
+            if (account == null) {
+                Toast.makeText(activity, R.string.no_saved_accounts, Toast.LENGTH_LONG).show();
+                ExtraCore.setValue(ExtraConstants.SELECT_AUTH_METHOD, true);
+                return;
+            }
+
+            final String provider;
+            final String profileUuid;
+            final String accessToken;
+            if (account.isLocal()) {
+                provider = "local";
+                profileUuid = "";
+                accessToken = "";
+            } else {
+                if (account.authType == null || account.authType == AuthType.LOCAL ||
+                        account.accessToken == null || account.accessToken.isEmpty() ||
+                        account.expiresAt <= System.currentTimeMillis() + 30_000L) {
+                    Toast.makeText(activity,
+                            "Akun kedaluwarsa. Pilih ulang akun agar sesi diperbarui.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                provider = account.authType == AuthType.ELY_BY ? "elyby" : "microsoft";
+                if (account.profileId == null ||
+                        !account.profileId.replace("-", "").matches("(?i)[0-9a-f]{32}")) {
+                    throw new java.io.IOException("Akun memiliki UUID profil yang tidak valid.");
+                }
+                profileUuid = account.profileId;
+                accessToken = account.accessToken;
+            }
+
             Intent intent = new Intent(activity, io.github.juanluci.starling.GameActivity.class);
+            intent.putExtra("glyvor.account.provider", provider);
+            intent.putExtra("glyvor.account.name", account.username);
+            intent.putExtra("glyvor.account.uuid", profileUuid);
+            intent.putExtra("glyvor.account.token", accessToken);
+            intent.putExtra("glyvor.account.xuid", account.xuid);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(intent);
         } catch (Exception error) {

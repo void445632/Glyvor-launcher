@@ -23,13 +23,11 @@ def once(text: str, old: str, new: str, where: str) -> str:
 
 
 def patch_rust() -> None:
-    """Keep Starling's established app-private data root unchanged.
-
-    This directory contains resources, caches, logs and launcher state. Only the
-    executable Java runtime is redirected by the Android Java-side runtime path.
-    """
-    return
-
+    """Apply the Java account and headless startup bridge to the pinned Starling sources."""
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    from glyvor_starling_bridge import patch_rust as apply_patch_rust
+    apply_patch_rust(SOURCE)
 
 
 def patch_jre_extractor() -> None:
@@ -562,6 +560,10 @@ final class AmberHome {
         "disable standalone Starling updater",
     )
     path.write_text(text, encoding="utf-8")
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    from glyvor_starling_bridge import patch_activity
+    patch_activity(JAVA)
 
 
 def copy_file(source: Path, destination: Path) -> None:
