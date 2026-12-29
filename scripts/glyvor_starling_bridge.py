@@ -340,6 +340,15 @@ def patch_activity(java: Path) -> None:
     path = java / "StarlingActivity.java"
     text = path.read_text(encoding="utf-8")
     text = once(text,
+        "import git.artdeell.mojo.R;\n",
+        """import git.artdeell.mojo.R;
+import git.artdeell.mojo.authenticator.AuthType;
+import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.mojo.authenticator.accounts.Accounts;
+""",
+        "StarlingActivity Java account imports")
+
+    text = once(text,
         "    private static native void onStorage(String folder);",
         """    private static native void onStorage(String folder);
     private static native void onAccount(String provider, String name, String uuid,
