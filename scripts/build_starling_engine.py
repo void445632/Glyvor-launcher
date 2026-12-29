@@ -411,7 +411,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
-final class AmberHome {
+public final class AmberHome {
     private static final String PREFS = "starling_engine";
     private static final String DATA_PATH = "instance_data_path";
     private AmberHome() {}
@@ -441,7 +441,7 @@ final class AmberHome {
      * /storage/emulated/0: Android mounts shared storage noexec and dlopen of libjli.so fails.
      * Keep a separate internal directory per launcher instance so instances do not collide.
      */
-    static File privateDir(Context context) {
+    public static File privateDir(Context context) {
         String identity = instancePath(context);
         if (identity == null) {
             identity = "default";
@@ -636,6 +636,7 @@ def build(profile: str, output: Path) -> None:
     asset_work.mkdir(parents=True, exist_ok=True)
     assets = module.assets(asset_work, module.ABI)
     copy_tree(assets, output / "assets")
+    copy_file(SOURCE / "research-lock.json", output / "assets" / "starling-files-lock.json")
     copy_tree(PACKAGE / "java", output / "java")
 
     res = output / "res"

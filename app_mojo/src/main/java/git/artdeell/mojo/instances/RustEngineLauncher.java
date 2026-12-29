@@ -9,6 +9,8 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.kdt.mcgui.ProgressLayout;
+
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -25,11 +27,14 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.Tools;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /** Launches Starling's native engine inside the Glyvor application. */
 public final class RustEngineLauncher {
     private static final String PREFS = "starling_engine";
     private static final String DATA_PATH = "instance_data_path";
     private static final int VULKAN_1_3_3 = 0x400003;
+    private static final AtomicBoolean LAUNCHING = new AtomicBoolean(false);
 
     private RustEngineLauncher() {
     }
@@ -98,12 +103,52 @@ public final class RustEngineLauncher {
                 }
             }
 
-            Intent intent = new Intent(activity, io.github.juanluci.starling.GameActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            activity.startActivity(intent);
+            startAfterJavaDownload(activity);
         } catch (Exception error) {
             Tools.showError(activity, error);
         }
+    }
+
+    /**
+     * The Java launcher owns the pinned Mojang download before Starling starts.
+     * Starling sees its normal files marker and proceeds directly to preparation.
+     */
+    private static void startAfterJavaDownload(Activity activity) {
+        if (!LAUNCHING.compareAndSet(false, true)) {
+            Toast.makeText(activity, "Game files are already being prepared.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, 0, "Checking Glyvor Engine files…");
+        Thread worker = new Thread(() -> {
+            try {
+                File privateDir = io.github.juanluci.starling.AmberHome.privateDir(activity);
+                File minecraftRoot = new File(privateDir, "minecraft");
+                StarlingFilesDownloader.ensure(activity, minecraftRoot,
+                        (percent, completed, total, doneBytes, totalBytes) -> {
+                            String message = "Glyvor Engine files: " + percent + "% (" + completed + "/" + total + ")";
+                            ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, percent, message);
+                        });
+                activity.runOnUiThread(() -> {
+                    ProgressLayout.clearProgress(ProgressLayout.DOWNLOAD_GAME);
+                    LAUNCHING.set(false);
+                    if (activity.isFinishing()) return;
+                    try {
+                        Intent intent = new Intent(activity, io.github.juanluci.starling.GameActivity.class);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        activity.startActivity(intent);
+                    } catch (Exception error) {
+                        Tools.showError(activity, error);
+                    }
+                });
+            } catch (Exception error) {
+                activity.runOnUiThread(() -> {
+                    ProgressLayout.clearProgress(ProgressLayout.DOWNLOAD_GAME);
+                    LAUNCHING.set(false);
+                    if (!activity.isFinishing()) Tools.showError(activity, error);
+                });
+            }
+        }, "glyvor-starling-download");
+        worker.start();
     }
 
     private static String readText(File file) throws java.io.IOException {
