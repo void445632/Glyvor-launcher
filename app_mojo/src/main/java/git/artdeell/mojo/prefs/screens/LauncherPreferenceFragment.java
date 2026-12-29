@@ -4,6 +4,9 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.Toast;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -13,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
@@ -153,6 +157,33 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         mVisibilityUpdater = this::updateVisibility;
         addPreferencesFromResource(R.xml.pref_main);
         setupNotificationRequestPreference();
+        setupCreditsPreference();
+    }
+
+    private void setupCreditsPreference() {
+        requirePreference("credits").setOnPreferenceClickListener(preference -> {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.preference_credits_title)
+                    .setMessage(R.string.preference_credits_message)
+                    .setPositiveButton(R.string.preference_credits_sunrise_link,
+                            (dialog, which) -> openCreditUrl(
+                                    "https://github.com/sunrise-org/sunrise"))
+                    .setNeutralButton(R.string.preference_credits_engine_license,
+                            (dialog, which) -> openCreditUrl(
+                                    "https://github.com/starling-client/starling/blob/e8f7d1528fd3384287110e52b62f770e0bae0df6/LICENSE"))
+                    .setNegativeButton(android.R.string.ok, null)
+                    .show();
+            return true;
+        });
+    }
+
+    private void openCreditUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (android.content.ActivityNotFoundException error) {
+            Toast.makeText(requireContext(), R.string.preference_credits_link_failed,
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void updateVisibility() {
