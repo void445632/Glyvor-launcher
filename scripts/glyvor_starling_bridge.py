@@ -288,13 +288,13 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     android = once(
         android,
         "    (hooks.set_after_log)(Box::new(move || {",
-        "    let private_for_log = private.clone();\\n    (hooks.set_after_log)(Box::new(move || {",
+        "    let private_for_log = private.clone();\n    (hooks.set_after_log)(Box::new(move || {",
         "Keep private path available for startup preparation",
     )
     android = once(
         android,
-        '            home.display(),\\n            private.display()\\n',
-        '            home.display(),\\n            private_for_log.display()\\n',
+        '            home.display(),\n            private.display()\n',
+        '            home.display(),\n            private_for_log.display()\n',
         "Avoid moving private path into the log closure",
     )
     android_path.write_text(android, encoding="utf-8")
