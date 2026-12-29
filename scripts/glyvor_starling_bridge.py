@@ -128,6 +128,17 @@ pub fn apply_external_account() -> Result<bool, String> {
 
     android_path = source / "crates/sunrise-client/src/android.rs"
     android = android_path.read_text(encoding="utf-8")
+    android = once(
+        android,
+        """    let private: PathBuf = app
+        .internal_data_path()
+        .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
+        """    let private: PathBuf = std::env::var_os("GLYVOR_STARLING_PRIVATE")
+        .map(PathBuf::from)
+        .or_else(|| app.internal_data_path())
+        .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
+        "Use the Java-selected private directory for this instance",
+    )
     marker = "pub fn apply_display_settings(settings: &sunrise_client::settings::Settings) {"
     helpers = r'''
 static STARTUP_DECISION: std::sync::atomic::AtomicU8 =
