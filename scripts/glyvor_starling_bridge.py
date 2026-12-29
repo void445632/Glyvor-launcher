@@ -339,6 +339,7 @@ extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_exitStartup
 def patch_activity(java: Path) -> None:
     path = java / "StarlingActivity.java"
     text = path.read_text(encoding="utf-8")
+    # The native library is loaded before this Activity imports the Java-selected account.
     text = once(text,
         "import git.artdeell.mojo.R;\n",
         """import git.artdeell.mojo.R;
