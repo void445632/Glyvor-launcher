@@ -92,16 +92,21 @@ public final class RustEngineLauncher {
             }
 
             if (!account.isLocal()) {
-                if (account.authType == null || !account.authType.requiresLogin()
-                        || account.refreshToken == null || account.refreshToken.trim().isEmpty()
-                        || "0".equals(account.refreshToken)) {
+                if (account.authType == null || !account.authType.requiresLogin()) {
                     Toast.makeText(activity,
-                            "Sesi akun perlu diperbarui. Silakan masuk kembali ke akun ini.",
+                            "Jenis akun online ini tidak didukung oleh engine.",
                             Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (account.accessToken == null || account.accessToken.isEmpty()
                         || account.expiresAt <= System.currentTimeMillis() + 30_000L) {
+                    if (account.refreshToken == null || account.refreshToken.trim().isEmpty()
+                            || "0".equals(account.refreshToken)) {
+                        Toast.makeText(activity,
+                                "Sesi akun sudah kedaluwarsa. Silakan masuk kembali.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     refreshAccountThenLaunch(activity, account);
                     return;
                 }
