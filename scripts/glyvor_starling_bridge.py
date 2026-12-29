@@ -353,14 +353,17 @@ def patch_activity(java: Path) -> None:
     text = once(text,
         "        onStorage(sharedFolder(this));\n        super.onCreate(savedInstanceState);",
         """        onStorage(sharedFolder(this));
-        Intent launchIntent = getIntent();
-        if (launchIntent != null && launchIntent.hasExtra("glyvor.account.provider")) {
-            onAccount(
-                    launchIntent.getStringExtra("glyvor.account.provider"),
-                    launchIntent.getStringExtra("glyvor.account.name"),
-                    launchIntent.getStringExtra("glyvor.account.uuid"),
-                    launchIntent.getStringExtra("glyvor.account.token"),
-                    launchIntent.getStringExtra("glyvor.account.xuid"));
+        // Read the selected account from Glyvor's Java account store after the native
+        // library is loaded. Never place access tokens in Intent extras.
+        Account account = Accounts.getCurrent();
+        if (account != null) {
+            boolean local = account.isLocal();
+            String provider = local ? "local"
+                    : account.authType == AuthType.ELY_BY ? "elyby" : "microsoft";
+            onAccount(provider, account.username,
+                    local ? "" : account.profileId,
+                    local ? "" : account.accessToken,
+                    account.xuid);
         }
         super.onCreate(savedInstanceState);""",
         "Java account hand-off")
