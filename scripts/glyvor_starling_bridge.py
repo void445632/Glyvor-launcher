@@ -13,6 +13,10 @@ def once(text: str, old: str, new: str, label: str) -> str:
 def patch_rust(source: Path) -> None:
     accounts_path = source / "crates/sunrise-client/src/accounts.rs"
     accounts = accounts_path.read_text(encoding="utf-8")
+    # The build script may be run repeatedly in the same worktree. A complete
+    # successful bridge patch is kept in place rather than applied twice.
+    if "pub fn queue_external_account(" in accounts:
+        return
     marker = "/// Where the game's account is: what the account screen shows."
     bridge = r'''
 #[derive(Clone)]
@@ -310,10 +314,40 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     )
     android_path.write_text(android, encoding="utf-8")
 
+    # Install a panic hook before NativeActivity starts its Rust event loop.
+    # It writes directly to logcat because the file logger is not ready yet.
     lib_path = source / "crates/sunrise-client/src/android_lib.rs"
     lib = lib_path.read_text(encoding="utf-8")
-    marker = "    let uri: jni::objects::JString,"
-    target = "extern \"system\" fn Java_io_github_juanluci_starling_StarlingActivity_nativeDocumentResult("
+    panic_hook = r'''/// Install a direct Android logcat panic hook before any Starling startup work.
+fn install_startup_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        let mut message = format!("Glyvor/Starling Rust panic: {info}");
+        if let Some(location) = info.location() {
+            message.push_str(&format!(" at {}:{}:{}", location.file(), location.line(), location.column()));
+        }
+        sunrise_client::android::warn(&message);
+    }));
+}
+
+'''
+    if "fn install_startup_panic_hook()" not in lib:
+        lib = once(
+            lib,
+            "/// NativeActivity's entry point (the manifest's `android.app.func_name`):",
+            panic_hook + "/// NativeActivity's entry point (the manifest's `android.app.func_name`):",
+            "Early Rust panic hook",
+        )
+    if "    install_startup_panic_hook();" not in lib:
+        lib = once(
+            lib,
+            "    // SAFETY: NativeActivity's own arguments, passed on.\n    unsafe { sunrise_client::android::on_create(activity, saved, saved_size) }",
+            "    install_startup_panic_hook();\n    // SAFETY: NativeActivity's own arguments, passed on.\n    unsafe { sunrise_client::android::on_create(activity, saved, saved_size) }",
+            "Install panic hook before NativeActivity startup",
+        )
+    lib_path.write_text(lib, encoding="utf-8")
+
+    lib = lib_path.read_text(encoding="utf-8")
+    target = "/// `StarlingActivity.nativeDocumentResult`: the launcher's file picker answered (request 4101)."
     index = lib.find(target)
     if index < 0:
         raise RuntimeError("JNI bridge: nativeDocumentResult export not found")
@@ -338,7 +372,7 @@ extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_onAccount(
     if let Err(error) = sunrise_client::accounts::queue_external_account(
         provider, name, uuid, token, xuid,
     ) {
-        log::error!("Glyvor account hand-off was rejected: {error}");
+        sunrise_client::android::warn(&format!("Glyvor account hand-off was rejected: {error}"));
     }
 }
 #[unsafe(no_mangle)]

@@ -20,6 +20,8 @@ import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.LocaleUtils;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 
 import java.text.SimpleDateFormat;
@@ -33,6 +35,22 @@ import java.util.concurrent.TimeUnit;
 public class MojoApplication extends Application {
 	public static final String CRASH_REPORT_TAG = "MojoCrashReport";
 	public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500, TimeUnit.MILLISECONDS,  new LinkedBlockingQueue<>());
+
+	private boolean isStarlingProcess() {
+		String processName = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+				? Application.getProcessName() : null;
+		if (processName == null || processName.isEmpty()) {
+			try (FileInputStream input = new FileInputStream("/proc/self/cmdline")) {
+				StringBuilder name = new StringBuilder();
+				int value;
+				while ((value = input.read()) > 0) name.append((char) value);
+				processName = name.toString();
+			} catch (IOException ignored) {
+				return false;
+			}
+		}
+		return processName.startsWith(getPackageName() + ":starling");
+	}
 
 	private void installFatalErrorHandler() {
 		Thread.setDefaultUncaughtExceptionHandler((thread, th) -> {
@@ -66,6 +84,7 @@ public class MojoApplication extends Application {
 	@Override
 	public void onCreate() {
 		ContextExecutor.setApplication(this);
+		boolean starlingProcess = isStarlingProcess();
 		// Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
 		// (where i can find the cause and fix it)
         //noinspection ConstantValue
@@ -90,7 +109,11 @@ public class MojoApplication extends Application {
 								originalJNIDirectory.lastIndexOf("/"))
 						.concat("/x86");
 			}
-			AsyncAssetManager.unpackRuntime(getAssets());
+			if (!starlingProcess) {
+				AsyncAssetManager.unpackRuntime(getAssets());
+			} else {
+				Log.i("MojoApplication", "Skipping duplicate Java runtime extraction in the embedded Starling process");
+			}
 		} catch (Throwable throwable) {
 			Intent ferrorIntent = new Intent(this, FatalErrorActivity.class);
 			ferrorIntent.putExtra("throwable", throwable);

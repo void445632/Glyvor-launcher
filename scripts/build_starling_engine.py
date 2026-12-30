@@ -34,6 +34,8 @@ def patch_jre_extractor() -> None:
     """Extract JRE links safely on Android shared storage."""
     path = SOURCE / "crates/starling-account/src/java.rs"
     text = path.read_text(encoding="utf-8")
+    if "fn safe_archive_path(" in text:
+        return
 
     marker = "/// A " + chr(96) + ".tar.xz" + chr(96) + " into " + chr(96) + "dir" + chr(96) + ", through a sibling folder renamed once whole. Entries stay inside it;"
     helpers = r'''
@@ -402,6 +404,9 @@ fn unpack_symbolic_links(
     path.write_text(text, encoding="utf-8")
 
 def patch_java() -> None:
+    activity_source = (JAVA / "StarlingActivity.java").read_text(encoding="utf-8")
+    if "private static native void onAccount(" in activity_source:
+        return
     (JAVA / "AmberHome.java").write_text(
         """package io.github.juanluci.starling;
 

@@ -36,7 +36,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class RustEngineLauncher {
     private static final String PREFS = "starling_engine";
     private static final String DATA_PATH = "instance_data_path";
-    private static final int VULKAN_1_3_3 = 0x400003;
+    // Android encodes Vulkan as (major << 22) | (minor << 12) | patch: 0x400003 is 1.0.3.
+    private static final int MIN_VULKAN_API_VERSION = 0x400003;
     private static final AtomicBoolean LAUNCHING = new AtomicBoolean(false);
 
     private RustEngineLauncher() {
@@ -45,7 +46,7 @@ public final class RustEngineLauncher {
     public static void launch(Activity activity, Instance instance) {
         if (Build.VERSION.SDK_INT < 26 || !hasArm64() ||
                 !activity.getPackageManager().hasSystemFeature(
-                        "android.hardware.vulkan.version", VULKAN_1_3_3)) {
+                        "android.hardware.vulkan.version", MIN_VULKAN_API_VERSION)) {
             new AlertDialog.Builder(activity)
                     .setTitle(R.string.rust_engine_unsupported_title)
                     .setMessage(R.string.rust_engine_unsupported_message)
