@@ -2,6 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
     <string name="app_short_name">Glyvor Launcher</string>
+    <string name="glyvor_logo_description">Glyvor Launcher logo</string>
+    <string name="glyvor_tagline">MINECRAFT JAVA LAUNCHER</string>
 
     <!-- Action bar part -->
 
@@ -21,7 +23,7 @@
     <string name="alerttitle_installmod">Select a mod installer</string>
 
     <!-- Error messages -->
-    <string name="error_fatal">MJLauncher has unexpectedly crashed</string>
+    <string name="error_fatal">Glyvor Launcher has unexpectedly crashed</string>
     <string name="error_no_version">No version!</string>
     <string name="error_show_more">Show more</string>
     <string name="error_show_less">Show less</string>

@@ -18,7 +18,7 @@
     <color name="background_overlay">#F8F2F2</color>
     <color name="background_status_bar">#FFFFFF</color>
     <color name="background_bottom_bar">#FFF7F7</color>
-    <color name="icon_outline_color">#FFFFFF</color>
+    <color name="icon_outline_color">#B9000C</color>
 
     <color name="primary_text">#191919</color>
     <color name="secondary_text">#686868</color>
