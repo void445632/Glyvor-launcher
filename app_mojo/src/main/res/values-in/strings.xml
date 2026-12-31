@@ -384,7 +384,7 @@
     <string name="preference_credits_link_failed">Tidak ada browser untuk membuka tautan ini.</string>
     <string name="preference_credits_message">Glyvor Launcher
 
-Basis launcher: MojoLauncher, yang dikembangkan dari PojavLauncher. Berlisensi GNU LGPLv3 (lihat lisensi launcher yang disertakan atau https://github.com/void445632/Glyvor-launcher/blob/feat/starling-rust-engine/LICENSE).
+Basis launcher: MojoLauncher, yang dikembangkan dari PojavLauncher. Berlisensi GNU LGPLv3 (lihat lisensi launcher yang disertakan atau lihat file LICENSE yang disertakan).
 
 Engine native: Starling, yang berbasis Sunrise.
 
