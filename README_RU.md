@@ -5,16 +5,15 @@
 <a href="./README.md">Readme in English</a>
 
 [![Android CI](https://github.com/void445632/Glyvor-launcher/actions/workflows/android.yml/badge.svg)](https://github.com/void445632/Glyvor-launcher/actions)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/void445632/Glyvor-launcher)](https://github.com/Glyvor Launcher/Glyvor Launcher/actions)
-[![Telegram](https://img.shields.io/badge/Telegram-Glyvor Launcher%20%D0%A1%D0%9D%D0%93-26A5E4?logo=telegram&logoColor=white)](https://t.me/mojolauncher_chat)
+[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/void445632/Glyvor-launcher)](https://github.com/MojoLauncher/MojoLauncher/actions)
 
-* Glyvor Launcher — это поддерживаемый сообществом форк [Glyvor Launcher](https://github.com/Glyvor Launcher/Glyvor Launcher), основанного на [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), для запуска Minecraft: Java Edition на Android.
+* Glyvor Launcher — это поддерживаемый сообществом форк [Glyvor Launcher](https://github.com/MojoLauncher/MojoLauncher), основанного на [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), для запуска Minecraft: Java Edition на Android.
 
 * Он может запускать почти любую версию Minecraft, позволяя устанваливать через .jar загрузчики модов такие как [Forge](https://files.minecraftforge.net/) и [Fabric](http://fabricmc.net/), и моды по типу [OptiFine](https://optifine.net).
 
 ## Навигация
 - [Введение](#introduction)
-- [Как получить Glyvor Launcher](#getting-mojolauncher)
+- [Как получить Glyvor Launcher](#getting-glyvor-launcher)
 - [Сборка](#building) 
 - [Текущие планы](#current-roadmap) 
 - [Лицензия](#license) 
@@ -65,7 +64,7 @@
 - Скорее всего есть ещё, поэтому у нас есть баг-трекер ;) 
 
 ## Лицензия
-- Glyvor Launcher лицензирован под [GNU LGPLv3](https://github.com/Glyvor Launcher/Glyvor Launcher/blob/v3_openjdk/LICENSE).
+- Glyvor Launcher лицензирован под [GNU LGPLv3](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE).
 
 ## Внести свой вклад в проект
 Мы привествуем желающих внести свой вклад в проект! Нам не помешает любая помощь, не только код. Например, вы можете помочь в разработке и формировании вики. Вы так же можете помочь [перевести проект](https://mojolauncher.ru/translate/translator.html) на ваш язык!
