@@ -1,2 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#5591DFFB"><item><shape><solid android:color="#0DFFFFFF"/><corners android:radius="10dp"/><stroke android:width="1dp" android:color="#3A5470"/><padding android:top="@dimen/padding_input_top" android:bottom="@dimen/padding_input_bottom"/></shape></item></ripple>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/glyvor_red_soft">
+    <item><shape>
+        <solid android:color="@color/surface_primary"/>
+        <corners android:radius="10dp"/>
+        <stroke android:width="1dp" android:color="@color/settings_row_divider"/>
+        <padding android:top="@dimen/padding_input_top" android:bottom="@dimen/padding_input_bottom"/>
+    </shape></item>
+</ripple>
