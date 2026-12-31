@@ -16,12 +16,9 @@
     <color name="settings_row_divider">#E9E3E3</color>
     <color name="divider">@color/background_overlay</color>
     <color name="background_overlay">#F8F2F2</color>
-    <color name="background_status_bar">#0B1220</color>
+    <color name="background_status_bar">#FFFFFF</color>
     <color name="background_bottom_bar">#FFF7F7</color>
     <color name="icon_outline_color">#FFFFFF</color>
-
-    <color name="primary_text">#FFFFFF</color>
-    <color name="secondary_text">#686868</color>
 
     <color name="primary_text">#191919</color>
     <color name="secondary_text">#686868</color>
