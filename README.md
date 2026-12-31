@@ -2,14 +2,14 @@
 
 <p align="center"><img src="./branding/glyvor-wordmark.svg" width="520" alt="Glyvor Launcher"></p>
 
-<p align="center"><strong>Minecraft: Java Edition launcher for Android</strong><br>Built on MojoLauncher and PojavLauncher.</p>
+<p align="center"><strong>A customizable Minecraft: Java Edition launcher for Android.</strong></p>
 
 <a href="./README_RU.md">Readme на русском</a>
 
 [![Android CI](https://github.com/void445632/Glyvor-launcher/actions/workflows/android.yml/badge.svg)](https://github.com/void445632/Glyvor-launcher/actions)
 [![GitHub commit activity](https://img.shields.io/github/commit-activity/m/void445632/Glyvor-launcher) ](https://github.com/void445632/Glyvor-launcher/actions)
 
-* Glyvor Launcher is a community-maintained downstream fork of [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), itself based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). It lets you play Minecraft: Java Edition on Android.
+* Glyvor Launcher brings Minecraft: Java Edition to Android with configurable controls, Java runtimes, graphics options, and game-instance management.
 
 * It can run almost every version of Minecraft, allowing you to use .jar only installers to install modloaders such as [Forge](https://files.minecraftforge.net/) and [Fabric](http://fabricmc.net/) and mods like [OptiFine](https://optifine.net).
 
@@ -23,11 +23,11 @@
 - [Credits & Third party components and their licenses](#credits--third-party-components-and-their-licenses-if-available)
 
 ## Introduction 
-* MojoLauncher is a Minecraft: Java Edition launcher for Android based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
+* Glyvor Launcher is a Minecraft: Java Edition launcher for Android.
 * This launcher can launch almost all available Minecraft versions ranging from rd-132211 to 26.x snapshots (including Combat Test versions). 
 * Modding via Forge and Fabric are also supported. 
 
-## Getting MojoLauncher
+## Getting Glyvor Launcher
 
 You can get Glyvor Launcher through the following methods:
 
@@ -66,15 +66,16 @@ If you are building on Windows:
 - Probably more, that's why we have a bug tracker ;) 
 
 ## License
-- MojoLauncher is licensed under [GNU LGPLv3](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE).
+- Glyvor Launcher contains code licensed under GNU LGPLv3 and other open-source licenses. See the bundled `LICENSE` file and the acknowledgements below.
 
 ## Contributing
-Contributions are welcome! We appreciate any type of contribution, not only code. For example, you can help the wiki shape up. You can help the [translation](https://mojolauncher.ru/translate/translator.html) too!
+Contributions are welcome, including code, documentation, issue reports, and translations.
 
 
 Any code change to this repository should be submitted as a pull request. The description should explain what the code does and give steps to execute it.
 
 ## Third party components, licenses and sources (when applicable)
+- Native engine: [Starling](https://github.com/starling-client/starling), based on [Sunrise](https://github.com/sunrise-org/sunrise). See the bundled engine license and notices.
 - [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
 - Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
 - [Holy GL4ES](https://github.com/artdeell/gl4es_extra_extra/): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).

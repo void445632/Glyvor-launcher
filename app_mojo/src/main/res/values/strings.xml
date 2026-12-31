@@ -611,17 +611,17 @@
     <string name="preference_credits_link_failed">No browser is available to open this link.</string>
     <string name="preference_credits_message">Glyvor Launcher
 
-Launcher base: MojoLauncher, based on PojavLauncher. Licensed under GNU LGPLv3 (see the bundled launcher license or https://github.com/void445632/Glyvor-launcher/blob/feat/starling-rust-engine/LICENSE).
+Upstream launcher projects:
+MojoLauncher (https://github.com/MojoLauncher/MojoLauncher), based on PojavLauncher (https://github.com/PojavLauncherTeam/PojavLauncher).
+Launcher license: GNU LGPLv3. See the bundled LICENSE file and upstream copyright notices.
 
-Native engine: Starling, based on Sunrise.
-
-Required Notice: Copyright The Sunrise contributors (https://github.com/sunrise-org/sunrise)
-
-Licensor Line of Business: Sunrise, a Minecraft-compatible game client, server and launcher (https://github.com/sunrise-org/sunrise)
+Native engine:
+Starling (https://github.com/starling-client/starling), based on Sunrise (https://github.com/sunrise-org/sunrise).
+Required Notice: Copyright The Sunrise contributors (https://github.com/sunrise-org/sunrise).
+Licensor Line of Business: Sunrise, a Minecraft-compatible game client, server and launcher.
 
 Engine license: PolyForm Shield License 1.0.0 with Sunrise Additional Terms 1.0.
-
-Third-party notices and imported-code license texts are bundled with the engine in assets/licenses/starling.
+Third-party notices and imported-code license texts are bundled in assets/licenses/starling.
 
 Glyvor source: https://github.com/void445632/Glyvor-launcher</string>
 </resources>

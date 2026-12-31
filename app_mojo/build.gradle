@@ -22,7 +22,7 @@ def getVersionName = {
         def currentBranch = grgit.branch.current()
         def latestCommit = grgit.log(maxCommits: 1)
         if (currentBranch != null && latestCommit != null && !latestCommit.isEmpty()) {
-            return "justicia-${dateToday}-${latestCommit.first().abbreviatedId}-${currentBranch.getName()}"
+            return "glyvor-${dateToday}-${latestCommit.first().abbreviatedId}-${currentBranch.getName()}"
         }
     } catch (Exception ignored) {
         // JGit/Grgit may not resolve HEAD in a linked Git worktree. Fall back to Git itself.
@@ -41,7 +41,7 @@ def getVersionName = {
     def branchName = gitValue(["branch", "--show-current"])
     def commitAbbreviation = gitValue(["rev-parse", "--short", "HEAD"])
     if (branchName && commitAbbreviation) {
-        return "justicia-${dateToday}-${commitAbbreviation}-${branchName}"
+        return "glyvor-${dateToday}-${commitAbbreviation}-${branchName}"
     }
     return "LOCAL-${dateToday}"
 }
