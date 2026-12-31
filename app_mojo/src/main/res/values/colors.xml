@@ -6,19 +6,20 @@
     <color name="glyvor_red_border">#E8C9CC</color>
     <color name="surface_primary">#FFFFFF</color>
     <color name="surface_secondary">#F7F4F4</color>
-
     <color name="control_button_color">#4CC4C4C4</color>
     <color name="control_button_pressed_color">#4D000000</color>
-    <color name="minebutton_color">@color/glyvor_red</color>
+
+    <color name="minebutton_color">#D50308</color>
     <color name="minebutton_secondary">#E7E2E2</color>
     <color name="background_app">#FFFFFF</color>
-    <color name="settings_icon_tint">@color/glyvor_red</color>
+    <color name="settings_icon_tint">#D50308</color>
     <color name="settings_row_divider">#E9E3E3</color>
-    <color name="divider">@color/settings_row_divider</color>
+    <color name="divider">@color/background_overlay</color>
     <color name="background_overlay">#F8F2F2</color>
     <color name="background_status_bar">#FFFFFF</color>
     <color name="background_bottom_bar">#FFF7F7</color>
-    <color name="icon_outline_color">#FFFFFF</color>
+    <color name="icon_outline_color">#B9000C</color>
+
     <color name="primary_text">#191919</color>
     <color name="secondary_text">#686868</color>
 </resources>

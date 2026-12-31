@@ -7,7 +7,7 @@
 <a href="./README_RU.md">Readme на русском</a>
 
 [![Android CI](https://github.com/void445632/Glyvor-launcher/actions/workflows/android.yml/badge.svg)](https://github.com/void445632/Glyvor-launcher/actions)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/void445632/Glyvor-launcher)](https://github.com/MojoLauncher/MojoLauncher/actions)
+[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/void445632/Glyvor-launcher) ](https://github.com/void445632/Glyvor-launcher/actions)
 
 * Glyvor Launcher is a community-maintained downstream fork of [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), itself based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). It lets you play Minecraft: Java Edition on Android.
 
@@ -15,7 +15,7 @@
 
 ## Navigation
 - [Introduction](#introduction)
-- [Getting Glyvor Launcher](#getting-mojolauncher)
+- [Getting Glyvor Launcher](#getting-glyvor-launcher)
 - [Building](#building) 
 - [Current roadmap](#current-roadmap) 
 - [License](#license) 

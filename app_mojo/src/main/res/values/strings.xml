@@ -2,6 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
     <string name="app_short_name">Glyvor Launcher</string>
+    <string name="glyvor_logo_description">Glyvor Launcher logo</string>
+    <string name="glyvor_tagline">MINECRAFT JAVA LAUNCHER</string>
 
     <!-- Action bar part -->
 
