@@ -1,20 +1,21 @@
-<H1 align="center">MojoLauncher (a.k.a. MJLauncher)</H1>
+<H1 align="center">Glyvor Launcher</H1>
+
+<p align="center"><img src="./branding/glyvor-wordmark.svg" width="520" alt="Glyvor Launcher"></p>
+
+<p align="center"><strong>Minecraft: Java Edition launcher for Android</strong><br>Built on MojoLauncher and PojavLauncher.</p>
 
 <a href="./README_RU.md">Readme на русском</a>
 
-<img src="./app_mojo/src/main/assets/mojo.png" align="left" width="150" height="150" alt="MojoLauncher logo">
+[![Android CI](https://github.com/void445632/Glyvor-launcher/actions/workflows/android.yml/badge.svg)](https://github.com/void445632/Glyvor-launcher/actions)
+[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/void445632/Glyvor-launcher)](https://github.com/MojoLauncher/MojoLauncher/actions)
 
-[![Android CI](https://github.com/MojoLauncher/MojoLauncher/workflows/Android%20CI/badge.svg)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/MojoLauncher/MojoLauncher)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![Discord](https://img.shields.io/discord/1365346109131722753.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/VHdwQFsaGX)
-
-* MojoLauncher is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), that allows you to play Minecraft: Java Edition on your Android device!
+* Glyvor Launcher is a community-maintained downstream fork of [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), itself based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). It lets you play Minecraft: Java Edition on Android.
 
 * It can run almost every version of Minecraft, allowing you to use .jar only installers to install modloaders such as [Forge](https://files.minecraftforge.net/) and [Fabric](http://fabricmc.net/) and mods like [OptiFine](https://optifine.net).
 
 ## Navigation
 - [Introduction](#introduction)
-- [Getting MojoLauncher](#getting-mojolauncher)
+- [Getting Glyvor Launcher](#getting-mojolauncher)
 - [Building](#building) 
 - [Current roadmap](#current-roadmap) 
 - [License](#license) 
@@ -28,14 +29,14 @@
 
 ## Getting MojoLauncher
 
-You can get MojoLauncher via four methods:
+You can get Glyvor Launcher through the following methods:
 
-1. You can get the prebuilt app from the [releases section](http://github.com/mojolauncher/mojolauncher/releases).
+1. You can get the prebuilt app from the [releases section](https://github.com/void445632/Glyvor-launcher/releases).
 
 2. You can get it from Google Play by clicking on this badge:
 [![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=git.artdeell.mjlaunch)
 
-3. You can get early builds from [Github Actions](http://github.com/mojolauncher/mojolauncher/actions).
+3. You can get early builds from [Github Actions](https://github.com/void445632/Glyvor-launcher/actions).
 
 4. You can [build](#building) from source.
 ## Building   
