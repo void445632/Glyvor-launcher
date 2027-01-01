@@ -149,9 +149,13 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
 
     private void loadValues(@NonNull Instance instance, @NonNull Context context){
         mInstance = instance;
-        mInstanceIcon.setImageDrawable(
-                InstanceIconProvider.fetchIcon(getResources(), instance)
-        );
+        mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchIconAsync(
+                getResources(), instance, () -> {
+                    if (isAdded() && mInstance == instance && mInstanceIcon != null) {
+                        mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchCachedIcon(getResources(), instance));
+                    }
+                }
+        ));
 
         // Runtime spinner
         List<Runtime> runtimes = MultiRTUtils.getRuntimes();

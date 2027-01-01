@@ -21,6 +21,7 @@ import fr.spse.extended_view.ExtendedTextView;
 public class InstanceAdapter extends BaseAdapter {
     private Instances mInstances;
     private int mSelectionIndex;
+    private LayoutInflater mInflater;
     private final InstanceAdapterExtra[] mExtraEntires;
 
 
@@ -62,7 +63,10 @@ public class InstanceAdapter extends BaseAdapter {
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         View v = convertView;
-        if (v == null) v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_version_profile_layout,parent,false);
+        if (v == null) {
+            if (mInflater == null) mInflater = LayoutInflater.from(parent.getContext());
+            v = mInflater.inflate(R.layout.item_version_profile_layout, parent, false);
+        }
         setView(v, position, true);
         return v;
     }
@@ -72,7 +76,7 @@ public class InstanceAdapter extends BaseAdapter {
 
         //MinecraftProfile minecraftProfile = mProfiles.get(nm);
         //if(minecraftProfile == null) minecraftProfile = dummy;
-        Drawable cachedIcon = InstanceIconProvider.fetchIcon(v.getResources(), i);
+        Drawable cachedIcon = InstanceIconProvider.fetchIconAsync(v.getResources(), i, this::notifyDataSetChanged);
         extendedTextView.setCompoundDrawablesRelative(cachedIcon, null, extendedTextView.getCompoundsDrawables()[2], null);
 
         // Historically, the profile name "New" was hardcoded as the default profile name
